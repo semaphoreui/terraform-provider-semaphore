@@ -124,3 +124,115 @@ func TestProjectTemplateResource_surveyVarsRoundTrip(t *testing.T) {
   ]
 `, "survey_vars", surveyVars)
 }
+
+// checkStoredObject checks that the object field of a stored template holds
+// every member of want; other members may only hold false, which SemaphoreUI
+// treats the same as absent.
+func checkStoredObject(f *fakeSemaphore, templateID int64, field string, want map[string]any) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		got, ok := dropNulls(f.object(1, "templates", templateID)[field]).(map[string]any)
+		if !ok {
+			return fmt.Errorf("stored %s is not an object", field)
+		}
+		for k, v := range got {
+			if _, wanted := want[k]; !wanted && v != false {
+				return fmt.Errorf("stored %s.%s = %#v, want it unset or false", field, k, v)
+			}
+		}
+		for k, v := range want {
+			if !reflect.DeepEqual(got[k], v) {
+				return fmt.Errorf("stored %s.%s = %#v, want %#v", field, k, got[k], v)
+			}
+		}
+		return nil
+	}
+}
+
+func TestProjectTemplateResource_ansibleTaskParamsRoundTrip(t *testing.T) {
+	taskParams := map[string]any{
+		"skip_galaxy_install":  true,
+		"allow_override_limit": true,
+		"limit":                []any{"web"},
+		"tags":                 []any{},
+	}
+	f := newFakeSemaphore(t)
+	seedUITemplate(f, map[string]any{"task_params": taskParams})
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             uiTemplateConfig(f, "ui-template", ""),
+				ResourceName:       "semaphoreui_project_template.test",
+				ImportState:        true,
+				ImportStateId:      "project/1/template/7",
+				ImportStatePersist: true,
+			},
+			{
+				Config:   uiTemplateConfig(f, "ui-template", ""),
+				PlanOnly: true,
+			},
+			{
+				Config: uiTemplateConfig(f, "renamed", ""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkStoredTemplateField(f, "name", "renamed"),
+					checkStoredObject(f, 7, "task_params", taskParams),
+				),
+			},
+		},
+	})
+}
+
+func TestProjectTemplateResource_taskParamsWrittenFlat(t *testing.T) {
+	f := newFakeSemaphore(t)
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: f.providerConfig() + `
+resource "semaphoreui_project_template" "ansible" {
+  project_id     = 1
+  environment_id = 2
+  inventory_id   = 3
+  repository_id  = 4
+  name           = "ansible"
+  playbook       = "site.yml"
+  task_params = {
+    ansible = {
+      skip_galaxy_install = true
+      allow_override_tags = true
+      tags                = ["deploy"]
+    }
+  }
+}
+
+resource "semaphoreui_project_template" "terraform" {
+  project_id     = 1
+  environment_id = 2
+  inventory_id   = 3
+  repository_id  = 4
+  name           = "terraform"
+  app            = "terraform"
+  playbook       = "infra"
+  task_params = {
+    terraform = {
+      allow_auto_approve = true
+      backend_filename   = "backend.tf"
+    }
+  }
+}
+`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkStoredObject(f, 101, "task_params", map[string]any{
+						"skip_galaxy_install": true, "allow_override_tags": true, "tags": []any{"deploy"},
+					}),
+					checkStoredObject(f, 102, "task_params", map[string]any{
+						"allow_auto_approve": true, "backend_filename": "backend.tf",
+					}),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.ansible", "task_params.ansible.allow_debug", "false"),
+					resource.TestCheckNoResourceAttr("semaphoreui_project_template.ansible", "task_params.terraform"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.terraform", "task_params.terraform.auto_approve", "false"),
+				),
+			},
+		},
+	})
+}
