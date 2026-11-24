@@ -33,6 +33,7 @@ data "semaphoreui_project_environment" "environment" {
 - `name` (String) The display name of the environment.
 - `secrets` (Attributes List) Secret variables of either `"var"` or `"env"` type. The `value` is encrypted and will be empty if imported. (see [below for nested schema](#nestedatt--secrets))
 - `variables` (Map of String) Extra variables. Passed to Ansible as extra variables (`--extra-vars`) and Terraform/OpenTofu as variables (`-var`).
+- `variables_json` (String) Extra variables as a JSON object, for values that are not strings, such as lists, numbers or nested objects. Use it instead of `variables`. When the stored variables are not all strings, they are read into this attribute and `variables` is null.
 
 <a id="nestedatt--secrets"></a>
 ### Nested Schema for `secrets`

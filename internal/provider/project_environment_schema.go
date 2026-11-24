@@ -2,6 +2,7 @@ package provider
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	schemaD "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -11,16 +12,19 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	superschema "github.com/orange-cloudavenue/terraform-plugin-framework-superschema"
+
+	customstringvalidator "terraform-provider-semaphoreui/internal/stringvalidator"
 )
 
 type (
 	ProjectEnvironmentModel struct {
-		ID          types.Int64        `tfsdk:"id"`
-		ProjectID   types.Int64        `tfsdk:"project_id"`
-		Name        types.String       `tfsdk:"name"`
-		Variables   *map[string]string `tfsdk:"variables"`
-		Environment *map[string]string `tfsdk:"environment"`
-		Secrets     types.List         `tfsdk:"secrets"`
+		ID            types.Int64        `tfsdk:"id"`
+		ProjectID     types.Int64        `tfsdk:"project_id"`
+		Name          types.String       `tfsdk:"name"`
+		Variables     *map[string]string `tfsdk:"variables"`
+		VariablesJSON types.String       `tfsdk:"variables_json"`
+		Environment   *map[string]string `tfsdk:"environment"`
+		Secrets       types.List         `tfsdk:"secrets"`
 	}
 
 	ProjectEnvironmentSecretModel struct {
@@ -84,8 +88,25 @@ func ProjectEnvironmentSchema() superschema.Schema {
 				},
 				Resource: &schemaR.MapAttribute{
 					Optional: true,
+					Validators: []validator.Map{
+						mapvalidator.ConflictsWith(path.MatchRoot("variables_json")),
+					},
 				},
 				DataSource: &schemaD.MapAttribute{
+					Computed: true,
+				},
+			},
+			"variables_json": superschema.StringAttribute{
+				Common: &schemaR.StringAttribute{
+					MarkdownDescription: "Extra variables as a JSON object, for values that are not strings, such as lists, numbers or nested objects. Use it instead of `variables`. When the stored variables are not all strings, they are read into this attribute and `variables` is null.",
+				},
+				Resource: &schemaR.StringAttribute{
+					Optional: true,
+					Validators: []validator.String{
+						customstringvalidator.JSONObject(),
+					},
+				},
+				DataSource: &schemaD.StringAttribute{
 					Computed: true,
 				},
 			},

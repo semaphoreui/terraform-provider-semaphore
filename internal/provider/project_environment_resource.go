@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"sort"
 	apiclient "terraform-provider-semaphoreui/semaphoreui/client"
 	"terraform-provider-semaphoreui/semaphoreui/client/variable_group"
@@ -133,7 +134,9 @@ func convertProjectEnvironmentModelToEnvironmentRequest(ctx context.Context, env
 		model.ID = env.ID.ValueInt64()
 	}
 
-	if env.Variables == nil {
+	if !env.VariablesJSON.IsNull() && !env.VariablesJSON.IsUnknown() {
+		model.JSON = env.VariablesJSON.ValueString()
+	} else if env.Variables == nil {
 		model.JSON = "{}"
 	} else {
 		bytes, _ := json.Marshal(env.Variables)
@@ -211,6 +214,40 @@ func convertProjectEnvironmentModelToEnvironmentRequest(ctx context.Context, env
 	return &model
 }
 
+// convertEnvironmentJSONToVariables reads the variables into `variables`, or
+// into `variables_json` when prev uses it or a value is not a string.
+func convertEnvironmentJSONToVariables(raw string, prev *ProjectEnvironmentModel) (*map[string]string, types.String) {
+	if raw == "" {
+		raw = "{}"
+	}
+	if !prev.VariablesJSON.IsNull() && !prev.VariablesJSON.IsUnknown() {
+		if jsonEqual(raw, prev.VariablesJSON.ValueString()) {
+			return nil, prev.VariablesJSON
+		}
+		return nil, types.StringValue(raw)
+	}
+	var variables map[string]string
+	if err := json.Unmarshal([]byte(raw), &variables); err != nil {
+		var object map[string]any
+		if json.Unmarshal([]byte(raw), &object) == nil {
+			return nil, types.StringValue(raw)
+		}
+		variables = map[string]string{}
+	}
+	if len(variables) == 0 && prev.Variables == nil {
+		return nil, types.StringNull()
+	}
+	return &variables, types.StringNull()
+}
+
+func jsonEqual(a string, b string) bool {
+	var va, vb any
+	if json.Unmarshal([]byte(a), &va) != nil || json.Unmarshal([]byte(b), &vb) != nil {
+		return false
+	}
+	return reflect.DeepEqual(va, vb)
+}
+
 // resolveSecretValue returns the write-only cleartext when the secret is using
 // the value_wo pattern, otherwise the regular value.
 func resolveSecretValue(secret ProjectEnvironmentSecretModel) string {
@@ -246,12 +283,7 @@ func convertEnvironmentResponseToProjectEnvironmentModelWithWriteOnly(ctx contex
 		Name:      types.StringValue(environment.Name),
 	}
 
-	if json.Unmarshal([]byte(environment.JSON), &model.Variables) != nil {
-		model.Variables = &map[string]string{}
-	}
-	if len(*model.Variables) == 0 && prev.Variables == nil {
-		model.Variables = nil
-	}
+	model.Variables, model.VariablesJSON = convertEnvironmentJSONToVariables(environment.JSON, prev)
 
 	if json.Unmarshal([]byte(environment.Env), &model.Environment) != nil {
 		model.Environment = &map[string]string{}
