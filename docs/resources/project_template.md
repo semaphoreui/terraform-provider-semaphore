@@ -180,13 +180,15 @@ Required:
 
 - `name` (String) The name of the survey variable.
 - `title` (String) The title of the survey variable.
-- `type` (String) The type of the survey variable. Valid types are `string`, `integer`, `secret` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. Value must satisfy at least one of the validations: value must be one of: ["string" "integer" "secret"] + Value must satisfy all of the validations: value must be one of: ["enum"] + Ensure that if an attribute is set, also these are set: "[<.enum_values]".
 
 Optional:
 
+- `default_value` (String) The value pre-filled when a task is started. String length must be at least 1.
 - `description` (String) The description of the survey variable.
 - `enum_values` (Map of String) The enum name/values. Map must contain at least 1 elements. Ensure that if an attribute is set, also these are set: "[<.type]".
 - `required` (Boolean) Whether the survey variable is required. Value defaults to `false`.
+- `target` (String) Set to `env` to pass the value to the task as an environment variable instead of a task variable. Value must be one of : `env`.
+- `type` (String) The type of the survey variable. SemaphoreUI types are `""` (string, the default), `int`, `secret`, `text` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. `string` and `integer` are also accepted, but SemaphoreUI treats them as untyped strings. Value defaults to ``. Value must satisfy at least one of the validations: value must be one of: ["" "int" "secret" "text" "string" "integer"] + Value must satisfy all of the validations: value must be one of: ["enum"] + Ensure that if an attribute is set, also these are set: "[<.enum_values]".
 
 
 <a id="nestedatt--task_params"></a>
