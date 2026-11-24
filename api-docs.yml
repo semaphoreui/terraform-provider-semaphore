@@ -946,6 +946,15 @@ definitions:
       allow_parallel_tasks:
         type: boolean
         example: false
+      allow_override_branch_in_task:
+        type: boolean
+        example: false
+      runner_tag:
+        type: string
+        x-nullable: true
+      executor_image:
+        type: string
+        x-nullable: true
       limit:
         type: string
         example: ''
@@ -1017,6 +1026,15 @@ definitions:
       allow_parallel_tasks:
         type: boolean
         example: false
+      allow_override_branch_in_task:
+        type: boolean
+        example: false
+      runner_tag:
+        type: string
+        x-nullable: true
+      executor_image:
+        type: string
+        x-nullable: true
       suppress_success_alerts:
         type: boolean
       app:

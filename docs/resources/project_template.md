@@ -136,15 +136,18 @@ resource "semaphoreui_project_template" "deploy" {
 ### Optional
 
 - `allow_override_args_in_task` (Boolean) Allow overriding arguments in the task. Value defaults to `false`.
+- `allow_override_branch_in_task` (Boolean) Allow choosing another repository branch when starting a task. Value defaults to `false`.
 - `allow_parallel_tasks` (Boolean) Allow tasks of this template to run in parallel. Value defaults to `false`.
 - `app` (String) The application name. Must be a valid SemaphoreUI application name. Default applications include: `ansible`, `terraform`, `tofu`, `bash`, `powershell` and `python`. Value defaults to `ansible`.
 - `arguments` (List of String) Commandline arguments passed to the application.
 - `build` (Attributes) Specifies a build type template used to create artifacts. SemaphoreUI doesn't support artifacts out-of-box, it only provides task versioning. You should implement the artifact creation yourself. Ensure that if an attribute is set, these are not set: "[deploy]". (see [below for nested schema](#nestedatt--build))
 - `deploy` (Attributes) Specifies a deploy type template used to deploy artifacts. Each `deploy` template is associated with a build template. Ensure that if an attribute is set, these are not set: "[build]". (see [below for nested schema](#nestedatt--deploy))
 - `description` (String) The description of the template.
+- `executor_image` (String) Container image the runner uses for this template's tasks, instead of the image in the runner configuration. Only container-based executors honour it. String length must be at least 1.
 - `git_branch` (String) Override the git branch defined in the project repository.
 - `jwt_params` (Attributes) Settings for the OIDC JSON Web Token SemaphoreUI can issue to this template's tasks. (see [below for nested schema](#nestedatt--jwt_params))
 - `playbook` (String) The playbook/script filename. Optional when `app` is `terraform` or `tofu`; required otherwise. Value defaults to ``. Must be a relative path (path/to/playbook) or empty.
+- `runner_tag` (String) Run this template's tasks only on runners with this tag. String length must be at least 1.
 - `suppress_success_alerts` (Boolean) Suppress success alerts. Value defaults to `false`.
 - `survey_vars` (Attributes List) Survey variables. (see [below for nested schema](#nestedatt--survey_vars))
 - `task_params` (Attributes) App-specific template options. Left unset, the options stored in SemaphoreUI are kept; set it to `{}` to clear them. (see [below for nested schema](#nestedatt--task_params))

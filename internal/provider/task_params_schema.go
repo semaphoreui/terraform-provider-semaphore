@@ -343,6 +343,13 @@ func stringOrNull(s string) types.String {
 	return types.StringValue(s)
 }
 
+func stringPointerOrNull(s *string) types.String {
+	if s == nil {
+		return types.StringNull()
+	}
+	return stringOrNull(*s)
+}
+
 func stringListToSlice(ctx context.Context, list types.List) []string {
 	if list.IsNull() || list.IsUnknown() {
 		return nil

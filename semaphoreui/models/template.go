@@ -24,6 +24,10 @@ type Template struct {
 	// Example: false
 	AllowOverrideArgsInTask bool `json:"allow_override_args_in_task,omitempty"`
 
+	// allow override branch in task
+	// Example: false
+	AllowOverrideBranchInTask bool `json:"allow_override_branch_in_task,omitempty"`
+
 	// allow parallel tasks
 	// Example: false
 	AllowParallelTasks bool `json:"allow_parallel_tasks,omitempty"`
@@ -51,6 +55,9 @@ type Template struct {
 
 	// environment ids
 	EnvironmentIds []int64 `json:"environment_ids"`
+
+	// executor image
+	ExecutorImage *string `json:"executor_image,omitempty"`
 
 	// git branch
 	// Example: main
@@ -81,6 +88,9 @@ type Template struct {
 
 	// repository id
 	RepositoryID int64 `json:"repository_id,omitempty"`
+
+	// runner tag
+	RunnerTag *string `json:"runner_tag,omitempty"`
 
 	// start version
 	StartVersion string `json:"start_version,omitempty"`

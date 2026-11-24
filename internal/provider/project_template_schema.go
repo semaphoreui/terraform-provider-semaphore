@@ -33,6 +33,9 @@ type (
 		App                     types.String `tfsdk:"app"`
 		AllowOverrideArgsInTask types.Bool   `tfsdk:"allow_override_args_in_task"`
 		AllowParallelTasks      types.Bool   `tfsdk:"allow_parallel_tasks"`
+		AllowOverrideBranch     types.Bool   `tfsdk:"allow_override_branch_in_task"`
+		RunnerTag               types.String `tfsdk:"runner_tag"`
+		ExecutorImage           types.String `tfsdk:"executor_image"`
 		Arguments               types.List   `tfsdk:"arguments"`
 		GitBranch               types.String `tfsdk:"git_branch"`
 		Playbook                types.String `tfsdk:"playbook"`
@@ -287,6 +290,47 @@ func ProjectTemplateSchema() superschema.Schema {
 					Default:  booldefault.StaticBool(false),
 				},
 				DataSource: &schemaD.BoolAttribute{
+					Computed: true,
+				},
+			},
+			"allow_override_branch_in_task": superschema.BoolAttribute{
+				Common: &schemaR.BoolAttribute{
+					MarkdownDescription: "Allow choosing another repository branch when starting a task.",
+				},
+				Resource: &schemaR.BoolAttribute{
+					Optional: true,
+					Computed: true,
+					Default:  booldefault.StaticBool(false),
+				},
+				DataSource: &schemaD.BoolAttribute{
+					Computed: true,
+				},
+			},
+			"runner_tag": superschema.StringAttribute{
+				Common: &schemaR.StringAttribute{
+					MarkdownDescription: "Run this template's tasks only on runners with this tag.",
+				},
+				Resource: &schemaR.StringAttribute{
+					Optional: true,
+					Validators: []validator.String{
+						stringvalidator.LengthAtLeast(1),
+					},
+				},
+				DataSource: &schemaD.StringAttribute{
+					Computed: true,
+				},
+			},
+			"executor_image": superschema.StringAttribute{
+				Common: &schemaR.StringAttribute{
+					MarkdownDescription: "Container image the runner uses for this template's tasks, instead of the image in the runner configuration. Only container-based executors honour it.",
+				},
+				Resource: &schemaR.StringAttribute{
+					Optional: true,
+					Validators: []validator.String{
+						stringvalidator.LengthAtLeast(1),
+					},
+				},
+				DataSource: &schemaD.StringAttribute{
 					Computed: true,
 				},
 			},

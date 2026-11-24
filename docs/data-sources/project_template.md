@@ -41,6 +41,7 @@ data "semaphoreui_project_template" "build" {
 ### Read-Only
 
 - `allow_override_args_in_task` (Boolean) Allow overriding arguments in the task.
+- `allow_override_branch_in_task` (Boolean) Allow choosing another repository branch when starting a task.
 - `allow_parallel_tasks` (Boolean) Allow tasks of this template to run in parallel.
 - `app` (String) The application name.
 - `arguments` (List of String) Commandline arguments passed to the application.
@@ -48,11 +49,13 @@ data "semaphoreui_project_template" "build" {
 - `deploy` (Attributes) Specifies a deploy type template used to deploy artifacts. Each `deploy` template is associated with a build template. (see [below for nested schema](#nestedatt--deploy))
 - `description` (String) The description of the template.
 - `environment_id` (Number) The environment (variable group) ID that the template uses.
+- `executor_image` (String) Container image the runner uses for this template's tasks, instead of the image in the runner configuration. Only container-based executors honour it.
 - `git_branch` (String) Override the git branch defined in the project repository.
 - `inventory_id` (Number) The inventory ID that the template uses.
 - `jwt_params` (Attributes) Settings for the OIDC JSON Web Token SemaphoreUI can issue to this template's tasks. (see [below for nested schema](#nestedatt--jwt_params))
 - `playbook` (String) The playbook/script filename. Optional when `app` is `terraform` or `tofu`; required otherwise.
 - `repository_id` (Number) The repository ID that the template uses.
+- `runner_tag` (String) Run this template's tasks only on runners with this tag.
 - `suppress_success_alerts` (Boolean) Suppress success alerts.
 - `survey_vars` (Attributes List) Survey variables. (see [below for nested schema](#nestedatt--survey_vars))
 - `task_params` (Attributes) App-specific template options. Left unset, the options stored in SemaphoreUI are kept; set it to `{}` to clear them. (see [below for nested schema](#nestedatt--task_params))

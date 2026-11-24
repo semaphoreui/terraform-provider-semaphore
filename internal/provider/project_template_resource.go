@@ -111,17 +111,20 @@ func convertProjectTemplateModelToTemplateRequest(ctx context.Context, template 
 	// create but is read back as 0; only environment_ids round-trips on GET.
 	envID := template.EnvironmentID.ValueInt64()
 	model := models.TemplateRequest{
-		ProjectID:               template.ProjectID.ValueInt64(),
-		EnvironmentID:           envID,
-		EnvironmentIds:          []int64{envID},
-		InventoryID:             template.InventoryID.ValueInt64(),
-		RepositoryID:            template.RepositoryID.ValueInt64(),
-		App:                     template.App.ValueString(),
-		Name:                    template.Name.ValueString(),
-		Playbook:                template.Playbook.ValueString(),
-		AllowOverrideArgsInTask: template.AllowOverrideArgsInTask.ValueBool(),
-		AllowParallelTasks:      template.AllowParallelTasks.ValueBool(),
-		SuppressSuccessAlerts:   template.SuppressSuccessAlerts.ValueBool(),
+		ProjectID:                 template.ProjectID.ValueInt64(),
+		EnvironmentID:             envID,
+		EnvironmentIds:            []int64{envID},
+		InventoryID:               template.InventoryID.ValueInt64(),
+		RepositoryID:              template.RepositoryID.ValueInt64(),
+		App:                       template.App.ValueString(),
+		Name:                      template.Name.ValueString(),
+		Playbook:                  template.Playbook.ValueString(),
+		AllowOverrideArgsInTask:   template.AllowOverrideArgsInTask.ValueBool(),
+		AllowParallelTasks:        template.AllowParallelTasks.ValueBool(),
+		AllowOverrideBranchInTask: template.AllowOverrideBranch.ValueBool(),
+		RunnerTag:                 template.RunnerTag.ValueStringPointer(),
+		ExecutorImage:             template.ExecutorImage.ValueStringPointer(),
+		SuppressSuccessAlerts:     template.SuppressSuccessAlerts.ValueBool(),
 	}
 	if !template.ID.IsNull() && !template.ID.IsUnknown() {
 		model.ID = template.ID.ValueInt64()
@@ -242,6 +245,9 @@ func convertTemplateResponseToProjectTemplateModel(ctx context.Context, request 
 		Playbook:                types.StringValue(request.Playbook),
 		AllowOverrideArgsInTask: types.BoolValue(request.AllowOverrideArgsInTask),
 		AllowParallelTasks:      types.BoolValue(request.AllowParallelTasks),
+		AllowOverrideBranch:     types.BoolValue(request.AllowOverrideBranchInTask),
+		RunnerTag:               stringPointerOrNull(request.RunnerTag),
+		ExecutorImage:           stringPointerOrNull(request.ExecutorImage),
 		SuppressSuccessAlerts:   types.BoolValue(request.SuppressSuccessAlerts),
 	}
 

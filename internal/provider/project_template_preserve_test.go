@@ -328,3 +328,15 @@ func TestProjectTemplateResource_jwtParamsEmpty(t *testing.T) {
 		},
 	})
 }
+
+func TestProjectTemplateResource_runnerSettingsRoundTrip(t *testing.T) {
+	t.Run("runner_tag", func(t *testing.T) {
+		testUITemplateRoundTrip(t, map[string]any{"runner_tag": "linux"}, `  runner_tag = "linux"`, "runner_tag", "linux")
+	})
+	t.Run("executor_image", func(t *testing.T) {
+		testUITemplateRoundTrip(t, map[string]any{"executor_image": "alpine:3"}, `  executor_image = "alpine:3"`, "executor_image", "alpine:3")
+	})
+	t.Run("allow_override_branch_in_task", func(t *testing.T) {
+		testUITemplateRoundTrip(t, map[string]any{"allow_override_branch_in_task": true}, `  allow_override_branch_in_task = true`, "allow_override_branch_in_task", true)
+	})
+}
