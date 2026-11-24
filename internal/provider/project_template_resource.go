@@ -74,21 +74,23 @@ func (v playbookRequiredValidator) MarkdownDescription(ctx context.Context) stri
 }
 
 func (v playbookRequiredValidator) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	var data ProjectTemplateModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
+	// Reading the whole model would fail on unknown nested blocks such as task_params.
+	var appValue, playbook types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("app"), &appValue)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("playbook"), &playbook)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	// Defer to per-instance validation when either value isn't known yet
 	// (e.g. the resource uses for_each/count referencing dynamic data).
-	if data.Playbook.IsUnknown() || data.App.IsUnknown() {
+	if playbook.IsUnknown() || appValue.IsUnknown() {
 		return
 	}
-	if !data.Playbook.IsNull() && data.Playbook.ValueString() != "" {
+	if !playbook.IsNull() && playbook.ValueString() != "" {
 		return
 	}
-	app := data.App.ValueString()
-	if data.App.IsNull() {
+	app := appValue.ValueString()
+	if appValue.IsNull() {
 		app = "ansible" // matches the schema default
 	}
 	if app == "terraform" || app == "tofu" {
