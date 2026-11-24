@@ -42,7 +42,7 @@ type (
 		Build  *ProjectTemplateTypeBuildModel  `tfsdk:"build"`
 		Deploy *ProjectTemplateTypeDeployModel `tfsdk:"deploy"`
 
-		TaskParams *TaskParamsModel `tfsdk:"task_params"`
+		TaskParams types.Object `tfsdk:"task_params"`
 	}
 
 	ProjectTemplateTypeBuildModel struct {
@@ -598,7 +598,7 @@ func ProjectTemplateSchema() superschema.Schema {
 					},
 				},
 			},
-			"task_params": TaskParamsAttribute(),
+			"task_params": ProjectTemplateTaskParamsAttribute(),
 		},
 	}
 }

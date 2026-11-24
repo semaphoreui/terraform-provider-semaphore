@@ -968,7 +968,7 @@ definitions:
       autorun:
         type: boolean
       task_params:
-        $ref: '#/definitions/TaskPrams'
+        $ref: '#/definitions/TemplateTaskParams'
 
   Template:
     type: object
@@ -1034,7 +1034,12 @@ definitions:
         items:
           $ref: "#/definitions/TemplateVault"
       task_params:
-        $ref: '#/definitions/TaskPrams'
+        $ref: '#/definitions/TemplateTaskParams'
+
+  TemplateTaskParams:
+    description: Template options, stored flat, such as limit, tags and skip_galaxy_install for Ansible or auto_approve for Terraform.
+    type: object
+    additionalProperties: {}
 
   TemplateSurveyVar:
     type: object

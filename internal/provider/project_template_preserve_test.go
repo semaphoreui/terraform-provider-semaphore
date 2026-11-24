@@ -3,6 +3,7 @@ package provider
 import (
 	"fmt"
 	"reflect"
+	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -148,6 +149,21 @@ func checkStoredObject(f *fakeSemaphore, templateID int64, field string, want ma
 	}
 }
 
+// checkStoredObjectOf is checkStoredObject for the template behind a resource.
+func checkStoredObjectOf(f *fakeSemaphore, resourceName string, field string, want map[string]any) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceName]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceName)
+		}
+		id, err := strconv.ParseInt(rs.Primary.Attributes["id"], 10, 64)
+		if err != nil {
+			return err
+		}
+		return checkStoredObject(f, id, field, want)(s)
+	}
+}
+
 func TestProjectTemplateResource_ansibleTaskParamsRoundTrip(t *testing.T) {
 	taskParams := map[string]any{
 		"skip_galaxy_install":  true,
@@ -222,16 +238,51 @@ resource "semaphoreui_project_template" "terraform" {
 }
 `,
 				Check: resource.ComposeAggregateTestCheckFunc(
-					checkStoredObject(f, 101, "task_params", map[string]any{
+					checkStoredObjectOf(f, "semaphoreui_project_template.ansible", "task_params", map[string]any{
 						"skip_galaxy_install": true, "allow_override_tags": true, "tags": []any{"deploy"},
 					}),
-					checkStoredObject(f, 102, "task_params", map[string]any{
+					checkStoredObjectOf(f, "semaphoreui_project_template.terraform", "task_params", map[string]any{
 						"allow_auto_approve": true, "backend_filename": "backend.tf",
 					}),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.ansible", "task_params.ansible.allow_debug", "false"),
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.ansible", "task_params.terraform"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.terraform", "task_params.terraform.auto_approve", "false"),
 				),
+			},
+		},
+	})
+}
+
+func TestProjectTemplateResource_taskParamsKeptWhenOmittedClearedWhenEmpty(t *testing.T) {
+	f := newFakeSemaphore(t)
+	seedUITemplate(f, map[string]any{"task_params": map[string]any{"skip_galaxy_install": true}})
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             uiTemplateConfig(f, "ui-template", ""),
+				ResourceName:       "semaphoreui_project_template.test",
+				ImportState:        true,
+				ImportStateId:      "project/1/template/7",
+				ImportStatePersist: true,
+			},
+			{
+				Config: uiTemplateConfig(f, "renamed", ""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkStoredObject(f, 7, "task_params", map[string]any{"skip_galaxy_install": true}),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.skip_galaxy_install", "true"),
+				),
+			},
+			{
+				Config: uiTemplateConfig(f, "renamed", "  task_params = {}"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkStoredTemplateField(f, "task_params", nil),
+					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "task_params.ansible"),
+				),
+			},
+			{
+				Config:   uiTemplateConfig(f, "renamed", "  task_params = {}"),
+				PlanOnly: true,
 			},
 		},
 	})
