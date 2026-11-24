@@ -43,6 +43,7 @@ type (
 		Build  *ProjectTemplateTypeBuildModel  `tfsdk:"build"`
 		Deploy *ProjectTemplateTypeDeployModel `tfsdk:"deploy"`
 
+		JWTParams  types.Object `tfsdk:"jwt_params"`
 		TaskParams types.Object `tfsdk:"task_params"`
 	}
 
@@ -612,6 +613,7 @@ func ProjectTemplateSchema() superschema.Schema {
 					},
 				},
 			},
+			"jwt_params":  ProjectTemplateJWTParamsAttribute(),
 			"task_params": ProjectTemplateTaskParamsAttribute(),
 		},
 	}

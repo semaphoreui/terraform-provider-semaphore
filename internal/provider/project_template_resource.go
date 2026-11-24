@@ -210,6 +210,7 @@ func convertProjectTemplateModelToTemplateRequest(ctx context.Context, template 
 		}
 	}
 
+	model.JwtParams = convertProjectTemplateJWTParamsToRequest(ctx, template.JWTParams)
 	model.TaskParams = convertProjectTemplateTaskParamsToRequest(ctx, template.TaskParams)
 
 	return &model
@@ -351,6 +352,7 @@ func convertTemplateResponseToProjectTemplateModel(ctx context.Context, request 
 		model.Vaults = vaultsModel
 	}
 
+	model.JWTParams = convertProjectTemplateJWTParamsFromResponse(ctx, request.JwtParams, prev.JWTParams)
 	model.TaskParams = convertProjectTemplateTaskParamsFromResponse(request.TaskParams, prev.TaskParams)
 
 	return model

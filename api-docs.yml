@@ -970,6 +970,8 @@ definitions:
         type: integer
       autorun:
         type: boolean
+      jwt_params:
+        $ref: '#/definitions/TemplateJWTParams'
       task_params:
         $ref: '#/definitions/TemplateTaskParams'
 
@@ -1039,8 +1041,23 @@ definitions:
         type: array
         items:
           $ref: "#/definitions/TemplateVault"
+      jwt_params:
+        $ref: '#/definitions/TemplateJWTParams'
       task_params:
         $ref: '#/definitions/TemplateTaskParams'
+
+  TemplateJWTParams:
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      audience:
+        type: array
+        items:
+          type: string
+      ttl:
+        type: string
+        example: 1h
 
   TemplateTaskParams:
     description: Template options, stored flat, such as limit, tags and skip_galaxy_install for Ansible or auto_approve for Terraform.

@@ -50,6 +50,7 @@ data "semaphoreui_project_template" "build" {
 - `environment_id` (Number) The environment (variable group) ID that the template uses.
 - `git_branch` (String) Override the git branch defined in the project repository.
 - `inventory_id` (Number) The inventory ID that the template uses.
+- `jwt_params` (Attributes) Settings for the OIDC JSON Web Token SemaphoreUI can issue to this template's tasks. (see [below for nested schema](#nestedatt--jwt_params))
 - `playbook` (String) The playbook/script filename. Optional when `app` is `terraform` or `tofu`; required otherwise.
 - `repository_id` (Number) The repository ID that the template uses.
 - `suppress_success_alerts` (Boolean) Suppress success alerts.
@@ -73,6 +74,16 @@ Read-Only:
 
 - `autorun` (Boolean) Automatically run the deploy template after the build template.
 - `build_template_id` (Number) The ID of the build template.
+
+
+<a id="nestedatt--jwt_params"></a>
+### Nested Schema for `jwt_params`
+
+Read-Only:
+
+- `audience` (List of String) Audience (`aud`) values of the token. SemaphoreUI uses its default audience when unset.
+- `enabled` (Boolean) Issue a token to each task.
+- `ttl` (String) Token lifetime as a Go duration, such as `15m` or `1h`. SemaphoreUI uses its default lifetime when unset.
 
 
 <a id="nestedatt--survey_vars"></a>

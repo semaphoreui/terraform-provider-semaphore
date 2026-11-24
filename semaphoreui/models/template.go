@@ -64,6 +64,9 @@ type Template struct {
 	// Minimum: 1
 	InventoryID int64 `json:"inventory_id,omitempty"`
 
+	// jwt params
+	JwtParams *TemplateJWTParams `json:"jwt_params,omitempty"`
+
 	// name
 	// Example: Test
 	Name string `json:"name,omitempty"`
@@ -116,6 +119,10 @@ func (m *Template) Validate(formats strfmt.Registry) error {
 	}
 
 	if err := m.validateInventoryID(formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.validateJwtParams(formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -180,6 +187,29 @@ func (m *Template) validateInventoryID(formats strfmt.Registry) error {
 
 	if err := validate.MinimumInt("inventory_id", "body", m.InventoryID, 1, false); err != nil {
 		return err
+	}
+
+	return nil
+}
+
+func (m *Template) validateJwtParams(formats strfmt.Registry) error {
+	if typeutils.IsZero(m.JwtParams) { // not required
+		return nil
+	}
+
+	if m.JwtParams != nil {
+		if err := m.JwtParams.Validate(formats); err != nil {
+			ve := new(errors.Validation)
+			if stderrors.As(err, &ve) {
+				return ve.ValidateName("jwt_params")
+			}
+			ce := new(errors.CompositeError)
+			if stderrors.As(err, &ce) {
+				return ce.ValidateName("jwt_params")
+			}
+
+			return err
+		}
 	}
 
 	return nil
@@ -341,6 +371,10 @@ func (m *Template) validateViewID(formats strfmt.Registry) error {
 func (m *Template) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
 	var res []error
 
+	if err := m.contextValidateJwtParams(ctx, formats); err != nil {
+		res = append(res, err)
+	}
+
 	if err := m.contextValidateSurveyVars(ctx, formats); err != nil {
 		res = append(res, err)
 	}
@@ -356,6 +390,31 @@ func (m *Template) ContextValidate(ctx context.Context, formats strfmt.Registry)
 	if len(res) > 0 {
 		return errors.CompositeValidationError(res...)
 	}
+	return nil
+}
+
+func (m *Template) contextValidateJwtParams(ctx context.Context, formats strfmt.Registry) error {
+
+	if m.JwtParams != nil {
+
+		if typeutils.IsZero(m.JwtParams) { // not required
+			return nil
+		}
+
+		if err := m.JwtParams.ContextValidate(ctx, formats); err != nil {
+			ve := new(errors.Validation)
+			if stderrors.As(err, &ve) {
+				return ve.ValidateName("jwt_params")
+			}
+			ce := new(errors.CompositeError)
+			if stderrors.As(err, &ce) {
+				return ce.ValidateName("jwt_params")
+			}
+
+			return err
+		}
+	}
+
 	return nil
 }
 

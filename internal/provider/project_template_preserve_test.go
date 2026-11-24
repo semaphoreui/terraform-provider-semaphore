@@ -287,3 +287,44 @@ func TestProjectTemplateResource_taskParamsKeptWhenOmittedClearedWhenEmpty(t *te
 		},
 	})
 }
+
+func TestProjectTemplateResource_jwtParamsRoundTrip(t *testing.T) {
+	jwt := map[string]any{"enabled": true, "audience": []any{"https://vault.example.com"}, "ttl": "15m"}
+	testUITemplateRoundTrip(t, map[string]any{"jwt_params": jwt}, `
+  jwt_params = {
+    enabled  = true
+    audience = ["https://vault.example.com"]
+    ttl      = "15m"
+  }
+`, "jwt_params", jwt)
+}
+
+// SemaphoreUI returns `{}` for a template whose JWT settings were never set.
+func TestProjectTemplateResource_jwtParamsEmpty(t *testing.T) {
+	f := newFakeSemaphore(t)
+	seedUITemplate(f, map[string]any{"jwt_params": map[string]any{}})
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             uiTemplateConfig(f, "ui-template", ""),
+				ResourceName:       "semaphoreui_project_template.test",
+				ImportState:        true,
+				ImportStateId:      "project/1/template/7",
+				ImportStatePersist: true,
+			},
+			{
+				Config:   uiTemplateConfig(f, "ui-template", ""),
+				PlanOnly: true,
+			},
+			{
+				Config: uiTemplateConfig(f, "ui-template", "  jwt_params = {}"),
+				Check:  resource.TestCheckResourceAttr("semaphoreui_project_template.test", "jwt_params.enabled", "false"),
+			},
+			{
+				Config:   uiTemplateConfig(f, "ui-template", "  jwt_params = {}"),
+				PlanOnly: true,
+			},
+		},
+	})
+}

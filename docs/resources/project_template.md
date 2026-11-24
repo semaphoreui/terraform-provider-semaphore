@@ -143,6 +143,7 @@ resource "semaphoreui_project_template" "deploy" {
 - `deploy` (Attributes) Specifies a deploy type template used to deploy artifacts. Each `deploy` template is associated with a build template. Ensure that if an attribute is set, these are not set: "[build]". (see [below for nested schema](#nestedatt--deploy))
 - `description` (String) The description of the template.
 - `git_branch` (String) Override the git branch defined in the project repository.
+- `jwt_params` (Attributes) Settings for the OIDC JSON Web Token SemaphoreUI can issue to this template's tasks. (see [below for nested schema](#nestedatt--jwt_params))
 - `playbook` (String) The playbook/script filename. Optional when `app` is `terraform` or `tofu`; required otherwise. Value defaults to ``. Must be a relative path (path/to/playbook) or empty.
 - `suppress_success_alerts` (Boolean) Suppress success alerts. Value defaults to `false`.
 - `survey_vars` (Attributes List) Survey variables. (see [below for nested schema](#nestedatt--survey_vars))
@@ -172,6 +173,16 @@ Required:
 Optional:
 
 - `autorun` (Boolean) Automatically run the deploy template after the build template. Value defaults to `false`.
+
+
+<a id="nestedatt--jwt_params"></a>
+### Nested Schema for `jwt_params`
+
+Optional:
+
+- `audience` (List of String) Audience (`aud`) values of the token. SemaphoreUI uses its default audience when unset. List must contain at least 1 elements.
+- `enabled` (Boolean) Issue a token to each task. Value defaults to `false`.
+- `ttl` (String) Token lifetime as a Go duration, such as `15m` or `1h`. SemaphoreUI uses its default lifetime when unset. String length must be at least 1.
 
 
 <a id="nestedatt--survey_vars"></a>
