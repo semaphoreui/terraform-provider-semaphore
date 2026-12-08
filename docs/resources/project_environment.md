@@ -104,7 +104,7 @@ Optional:
 
 Read-Only:
 
-- `id` (Number) The variable ID.
+- `id` (Number) The variable ID. Uses the id of the prior-state secret with the same name and type; unknown for a new secret.
 
 ## Import
 
