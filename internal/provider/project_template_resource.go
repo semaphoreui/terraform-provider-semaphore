@@ -172,6 +172,8 @@ func convertProjectTemplateModelToTemplateRequest(ctx context.Context, template 
 			if !surveyVar.Description.IsNull() && !surveyVar.Description.IsUnknown() {
 				surveyVarModel.Description = surveyVar.Description.ValueString()
 			}
+			surveyVarModel.Target = surveyVar.Target.ValueString()
+			surveyVarModel.DefaultValue = surveyVar.DefaultValue.ValueString()
 			if surveyVar.Type.ValueString() == "enum" {
 				for name, value := range surveyVar.EnumValues {
 					surveyVarModel.Values = append(surveyVarModel.Values, &models.TemplateSurveyVarValue{
@@ -297,10 +299,12 @@ func convertTemplateResponseToProjectTemplateModel(ctx context.Context, request 
 		var surveyVars []ProjectTemplateSurveyVarModel
 		for _, surveyVar := range request.SurveyVars {
 			surveyVarModel := ProjectTemplateSurveyVarModel{
-				Name:     types.StringValue(surveyVar.Name),
-				Title:    types.StringValue(surveyVar.Title),
-				Required: types.BoolValue(surveyVar.Required),
-				Type:     types.StringValue(surveyVar.Type),
+				Name:         types.StringValue(surveyVar.Name),
+				Title:        types.StringValue(surveyVar.Title),
+				Required:     types.BoolValue(surveyVar.Required),
+				Type:         types.StringValue(surveyVar.Type),
+				Target:       stringOrNull(surveyVar.Target),
+				DefaultValue: stringOrNull(surveyVar.DefaultValue),
 			}
 			if surveyVar.Description != "" {
 				surveyVarModel.Description = types.StringValue(surveyVar.Description)
