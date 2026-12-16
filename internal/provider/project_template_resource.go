@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"sort"
 	apiclient "terraform-provider-semaphoreui/semaphoreui/client"
@@ -50,7 +51,13 @@ func (r *projectTemplateResource) Metadata(_ context.Context, req resource.Metad
 }
 
 func (r *projectTemplateResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = ProjectTemplateSchema().GetResource(ctx)
+	resp.Schema = projectTemplateResourceSchema(ctx)
+}
+
+func projectTemplateResourceSchema(ctx context.Context) schema.Schema {
+	s := ProjectTemplateSchema().GetResource(ctx)
+	s.Version = projectTemplateSchemaVersion
+	return s
 }
 
 // playbookRequiredValidator enforces that `playbook` is set for apps that
@@ -172,11 +179,13 @@ func convertProjectTemplateModelToTemplateRequest(ctx context.Context, template 
 			if !surveyVar.Description.IsNull() && !surveyVar.Description.IsUnknown() {
 				surveyVarModel.Description = surveyVar.Description.ValueString()
 			}
+			surveyVarModel.Target = surveyVar.Target.ValueString()
+			surveyVarModel.DefaultValue = surveyVar.DefaultValue.ValueString()
 			if surveyVar.Type.ValueString() == "enum" {
-				for name, value := range surveyVar.EnumValues {
+				for _, value := range surveyVar.EnumValues {
 					surveyVarModel.Values = append(surveyVarModel.Values, &models.TemplateSurveyVarValue{
-						Name:  name,
-						Value: value,
+						Name:  value.Name.ValueString(),
+						Value: value.Value.ValueString(),
 					})
 				}
 			}
@@ -297,20 +306,23 @@ func convertTemplateResponseToProjectTemplateModel(ctx context.Context, request 
 		var surveyVars []ProjectTemplateSurveyVarModel
 		for _, surveyVar := range request.SurveyVars {
 			surveyVarModel := ProjectTemplateSurveyVarModel{
-				Name:     types.StringValue(surveyVar.Name),
-				Title:    types.StringValue(surveyVar.Title),
-				Required: types.BoolValue(surveyVar.Required),
-				Type:     types.StringValue(surveyVar.Type),
+				Name:         types.StringValue(surveyVar.Name),
+				Title:        types.StringValue(surveyVar.Title),
+				Required:     types.BoolValue(surveyVar.Required),
+				Type:         types.StringValue(surveyVar.Type),
+				Target:       stringOrNull(surveyVar.Target),
+				DefaultValue: stringOrNull(surveyVar.DefaultValue),
 			}
 			if surveyVar.Description != "" {
 				surveyVarModel.Description = types.StringValue(surveyVar.Description)
 			}
 			if surveyVar.Type == "enum" {
-				enumValuesMap := map[string]string{}
 				for _, value := range surveyVar.Values {
-					enumValuesMap[value.Name] = value.Value
+					surveyVarModel.EnumValues = append(surveyVarModel.EnumValues, ProjectTemplateSurveyVarEnumModel{
+						Name:  types.StringValue(value.Name),
+						Value: types.StringValue(value.Value),
+					})
 				}
-				surveyVarModel.EnumValues = enumValuesMap
 			}
 			surveyVars = append(surveyVars, surveyVarModel)
 		}

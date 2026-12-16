@@ -2,7 +2,7 @@ package provider
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -55,12 +55,19 @@ type (
 	}
 
 	ProjectTemplateSurveyVarModel struct {
-		Name        types.String      `tfsdk:"name"`
-		Title       types.String      `tfsdk:"title"`
-		Description types.String      `tfsdk:"description"`
-		Required    types.Bool        `tfsdk:"required"`
-		Type        types.String      `tfsdk:"type"`
-		EnumValues  map[string]string `tfsdk:"enum_values"`
+		Name         types.String                        `tfsdk:"name"`
+		Title        types.String                        `tfsdk:"title"`
+		Description  types.String                        `tfsdk:"description"`
+		Required     types.Bool                          `tfsdk:"required"`
+		Type         types.String                        `tfsdk:"type"`
+		Target       types.String                        `tfsdk:"target"`
+		DefaultValue types.String                        `tfsdk:"default_value"`
+		EnumValues   []ProjectTemplateSurveyVarEnumModel `tfsdk:"enum_values"`
+	}
+
+	ProjectTemplateSurveyVarEnumModel struct {
+		Name  types.String `tfsdk:"name"`
+		Value types.String `tfsdk:"value"`
 	}
 
 	ProjectTemplateVaultModel struct {
@@ -82,13 +89,20 @@ type (
 var (
 	ProjectTemplateSurveyVarType = types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"name":        types.StringType,
-			"title":       types.StringType,
-			"description": types.StringType,
-			"required":    types.BoolType,
-			"type":        types.StringType,
-			"enum_values": types.MapType{
-				ElemType: types.StringType,
+			"name":          types.StringType,
+			"title":         types.StringType,
+			"description":   types.StringType,
+			"required":      types.BoolType,
+			"type":          types.StringType,
+			"target":        types.StringType,
+			"default_value": types.StringType,
+			"enum_values": types.ListType{
+				ElemType: types.ObjectType{
+					AttrTypes: map[string]attr.Type{
+						"name":  types.StringType,
+						"value": types.StringType,
+					},
+				},
 			},
 		},
 	}
@@ -438,11 +452,13 @@ func ProjectTemplateSchema() superschema.Schema {
 							MarkdownDescription: "The type of the survey variable.",
 						},
 						Resource: &schemaR.StringAttribute{
-							MarkdownDescription: "Valid types are `string`, `integer`, `secret` and `enum`. When `enum` is used, the `enum_values` attribute must be defined.",
-							Required:            true,
+							MarkdownDescription: "SemaphoreUI types are `\"\"` (string, the default), `int`, `secret`, `text` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. `string` and `integer` are also accepted, but SemaphoreUI treats them as untyped strings.",
+							Optional:            true,
+							Computed:            true,
+							Default:             stringdefault.StaticString(""),
 							Validators: []validator.String{
 								stringvalidator.Any(
-									stringvalidator.OneOf("string", "integer", "secret"),
+									stringvalidator.OneOf("", "int", "secret", "text", "string", "integer"),
 									stringvalidator.All(
 										stringvalidator.OneOf("enum"),
 										stringvalidator.AlsoRequires(path.Expressions{
@@ -456,22 +472,73 @@ func ProjectTemplateSchema() superschema.Schema {
 							Computed: true,
 						},
 					},
-					"enum_values": superschema.MapAttribute{
-						Common: &schemaR.MapAttribute{
-							MarkdownDescription: "The enum name/values.",
-							ElementType:         types.StringType,
+					"target": superschema.StringAttribute{
+						Common: &schemaR.StringAttribute{
+							MarkdownDescription: "Set to `env` to pass the value to the task as an environment variable instead of a task variable.",
 						},
-						Resource: &schemaR.MapAttribute{
+						Resource: &schemaR.StringAttribute{
 							Optional: true,
-							Validators: []validator.Map{
-								mapvalidator.SizeAtLeast(1),
-								mapvalidator.AlsoRequires(path.Expressions{
+							Validators: []validator.String{
+								stringvalidator.OneOf("env"),
+							},
+						},
+						DataSource: &schemaD.StringAttribute{
+							Computed: true,
+						},
+					},
+					"default_value": superschema.StringAttribute{
+						Common: &schemaR.StringAttribute{
+							MarkdownDescription: "The value pre-filled when a task is started.",
+						},
+						Resource: &schemaR.StringAttribute{
+							Optional: true,
+							Validators: []validator.String{
+								stringvalidator.LengthAtLeast(1),
+							},
+						},
+						DataSource: &schemaD.StringAttribute{
+							Computed: true,
+						},
+					},
+					"enum_values": superschema.ListNestedAttribute{
+						Common: &schemaR.ListNestedAttribute{
+							MarkdownDescription: "The enum options, in the order SemaphoreUI lists them.",
+						},
+						Resource: &schemaR.ListNestedAttribute{
+							Optional: true,
+							Validators: []validator.List{
+								listvalidator.SizeAtLeast(1),
+								listvalidator.AlsoRequires(path.Expressions{
 									path.MatchRelative().AtParent().AtName("type"),
 								}...),
 							},
 						},
-						DataSource: &schemaD.MapAttribute{
+						DataSource: &schemaD.ListNestedAttribute{
 							Computed: true,
+						},
+						Attributes: map[string]superschema.Attribute{
+							"name": superschema.StringAttribute{
+								Common: &schemaR.StringAttribute{
+									MarkdownDescription: "The label shown for the option.",
+								},
+								Resource: &schemaR.StringAttribute{
+									Required: true,
+								},
+								DataSource: &schemaD.StringAttribute{
+									Computed: true,
+								},
+							},
+							"value": superschema.StringAttribute{
+								Common: &schemaR.StringAttribute{
+									MarkdownDescription: "The value passed to the task.",
+								},
+								Resource: &schemaR.StringAttribute{
+									Required: true,
+								},
+								DataSource: &schemaD.StringAttribute{
+									Computed: true,
+								},
+							},
 						},
 					},
 				},

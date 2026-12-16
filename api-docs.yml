@@ -1047,10 +1047,15 @@ definitions:
         type: string
       type:
         type: string
-        enum: ["", int, enum, secret] # String => "", Integer => "int"
+        enum: ["", int, enum, secret, text] # String => "", Integer => "int"
         example: int
       required:
         type: boolean
+      target:
+        type: string
+        enum: ["", env]
+      default_value:
+        type: string
       values:
         type: array
         items:

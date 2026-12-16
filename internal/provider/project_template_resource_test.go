@@ -445,10 +445,10 @@ survey_vars = [{
   name = "var2"
   title = "Variable 2"
   type = "enum"
-  enum_values = {
-    "Option 1" = "opt1"
-    "Option 2" = "opt2" 
-  }
+  enum_values = [
+    { name = "Option 2", value = "opt2" },
+    { name = "Option 1", value = "opt1" },
+  ]
 }]
 `),
 				Check: resource.ComposeAggregateTestCheckFunc(
@@ -471,7 +471,9 @@ survey_vars = [{
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "survey_vars.1.description"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "survey_vars.1.type", "enum"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "survey_vars.1.required", "false"),
-					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "survey_vars.1.enum_values.%", "2"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "survey_vars.1.enum_values.#", "2"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "survey_vars.1.enum_values.0.name", "Option 2"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "survey_vars.1.enum_values.1.value", "opt1"),
 
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "arguments"),
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "vaults"),
