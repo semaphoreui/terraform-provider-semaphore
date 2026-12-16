@@ -12,8 +12,8 @@ import (
 	"terraform-provider-semaphoreui/semaphoreui/models"
 )
 
-// TaskParamsModel mirrors the SemaphoreUI TaskPrams JSON object. Used by
-// both project templates and project integrations.
+// TaskParamsModel mirrors the SemaphoreUI TaskPrams JSON object used by
+// project integrations.
 type TaskParamsModel struct {
 	Arguments   types.String              `tfsdk:"arguments"`
 	Environment types.String              `tfsdk:"environment"`
@@ -39,12 +39,12 @@ type TerraformTaskParamsModel struct {
 	Upgrade     types.Bool `tfsdk:"upgrade"`
 }
 
-// TaskParamsAttribute returns the shared `task_params` attribute used by
-// project_template and project_integration resources / data sources.
+// TaskParamsAttribute returns the `task_params` attribute of the
+// project_integration resource and data source.
 func TaskParamsAttribute() superschema.Attribute {
 	return superschema.SingleNestedAttribute{
 		Common: &schemaR.SingleNestedAttribute{
-			MarkdownDescription: "Default task parameters applied when this template or integration runs a task.",
+			MarkdownDescription: "Default task parameters applied when this integration runs a task.",
 		},
 		Resource: &schemaR.SingleNestedAttribute{
 			Optional: true,

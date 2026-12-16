@@ -42,7 +42,7 @@ type (
 		Build  *ProjectTemplateTypeBuildModel  `tfsdk:"build"`
 		Deploy *ProjectTemplateTypeDeployModel `tfsdk:"deploy"`
 
-		TaskParams *TaskParamsModel `tfsdk:"task_params"`
+		TaskParams types.Object `tfsdk:"task_params"`
 	}
 
 	ProjectTemplateTypeBuildModel struct {
@@ -55,12 +55,14 @@ type (
 	}
 
 	ProjectTemplateSurveyVarModel struct {
-		Name        types.String      `tfsdk:"name"`
-		Title       types.String      `tfsdk:"title"`
-		Description types.String      `tfsdk:"description"`
-		Required    types.Bool        `tfsdk:"required"`
-		Type        types.String      `tfsdk:"type"`
-		EnumValues  map[string]string `tfsdk:"enum_values"`
+		Name         types.String      `tfsdk:"name"`
+		Title        types.String      `tfsdk:"title"`
+		Description  types.String      `tfsdk:"description"`
+		Required     types.Bool        `tfsdk:"required"`
+		Type         types.String      `tfsdk:"type"`
+		Target       types.String      `tfsdk:"target"`
+		DefaultValue types.String      `tfsdk:"default_value"`
+		EnumValues   map[string]string `tfsdk:"enum_values"`
 	}
 
 	ProjectTemplateVaultModel struct {
@@ -82,11 +84,13 @@ type (
 var (
 	ProjectTemplateSurveyVarType = types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"name":        types.StringType,
-			"title":       types.StringType,
-			"description": types.StringType,
-			"required":    types.BoolType,
-			"type":        types.StringType,
+			"name":          types.StringType,
+			"title":         types.StringType,
+			"description":   types.StringType,
+			"required":      types.BoolType,
+			"type":          types.StringType,
+			"target":        types.StringType,
+			"default_value": types.StringType,
 			"enum_values": types.MapType{
 				ElemType: types.StringType,
 			},
@@ -438,11 +442,13 @@ func ProjectTemplateSchema() superschema.Schema {
 							MarkdownDescription: "The type of the survey variable.",
 						},
 						Resource: &schemaR.StringAttribute{
-							MarkdownDescription: "Valid types are `string`, `integer`, `secret` and `enum`. When `enum` is used, the `enum_values` attribute must be defined.",
-							Required:            true,
+							MarkdownDescription: "SemaphoreUI types are `\"\"` (string, the default), `int`, `secret`, `text` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. `string` and `integer` are also accepted, but SemaphoreUI treats them as untyped strings.",
+							Optional:            true,
+							Computed:            true,
+							Default:             stringdefault.StaticString(""),
 							Validators: []validator.String{
 								stringvalidator.Any(
-									stringvalidator.OneOf("string", "integer", "secret"),
+									stringvalidator.OneOf("", "int", "secret", "text", "string", "integer"),
 									stringvalidator.All(
 										stringvalidator.OneOf("enum"),
 										stringvalidator.AlsoRequires(path.Expressions{
@@ -450,6 +456,34 @@ func ProjectTemplateSchema() superschema.Schema {
 										}...),
 									),
 								),
+							},
+						},
+						DataSource: &schemaD.StringAttribute{
+							Computed: true,
+						},
+					},
+					"target": superschema.StringAttribute{
+						Common: &schemaR.StringAttribute{
+							MarkdownDescription: "Set to `env` to pass the value to the task as an environment variable instead of a task variable.",
+						},
+						Resource: &schemaR.StringAttribute{
+							Optional: true,
+							Validators: []validator.String{
+								stringvalidator.OneOf("env"),
+							},
+						},
+						DataSource: &schemaD.StringAttribute{
+							Computed: true,
+						},
+					},
+					"default_value": superschema.StringAttribute{
+						Common: &schemaR.StringAttribute{
+							MarkdownDescription: "The value pre-filled when a task is started.",
+						},
+						Resource: &schemaR.StringAttribute{
+							Optional: true,
+							Validators: []validator.String{
+								stringvalidator.LengthAtLeast(1),
 							},
 						},
 						DataSource: &schemaD.StringAttribute{
@@ -564,7 +598,7 @@ func ProjectTemplateSchema() superschema.Schema {
 					},
 				},
 			},
-			"task_params": TaskParamsAttribute(),
+			"task_params": ProjectTemplateTaskParamsAttribute(),
 		},
 	}
 }

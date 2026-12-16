@@ -145,7 +145,7 @@ resource "semaphoreui_project_template" "deploy" {
 - `playbook` (String) The playbook/script filename. Optional when `app` is `terraform` or `tofu`; required otherwise. Value defaults to ``. Must be a relative path (path/to/playbook) or empty.
 - `suppress_success_alerts` (Boolean) Suppress success alerts. Value defaults to `false`.
 - `survey_vars` (Attributes List) Survey variables. (see [below for nested schema](#nestedatt--survey_vars))
-- `task_params` (Attributes) Default task parameters applied when this template or integration runs a task. (see [below for nested schema](#nestedatt--task_params))
+- `task_params` (Attributes) App-specific template options. Left unset, the options stored in SemaphoreUI are kept; set it to `{}` to clear them. (see [below for nested schema](#nestedatt--task_params))
 - `vaults` (Attributes List) Ansible Vault Passwords. (see [below for nested schema](#nestedatt--vaults))
 - `view_id` (Number) The view ID that the templates belongs to.
 
@@ -180,13 +180,15 @@ Required:
 
 - `name` (String) The name of the survey variable.
 - `title` (String) The title of the survey variable.
-- `type` (String) The type of the survey variable. Valid types are `string`, `integer`, `secret` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. Value must satisfy at least one of the validations: value must be one of: ["string" "integer" "secret"] + Value must satisfy all of the validations: value must be one of: ["enum"] + Ensure that if an attribute is set, also these are set: "[<.enum_values]".
 
 Optional:
 
+- `default_value` (String) The value pre-filled when a task is started. String length must be at least 1.
 - `description` (String) The description of the survey variable.
 - `enum_values` (Map of String) The enum name/values. Map must contain at least 1 elements. Ensure that if an attribute is set, also these are set: "[<.type]".
 - `required` (Boolean) Whether the survey variable is required. Value defaults to `false`.
+- `target` (String) Set to `env` to pass the value to the task as an environment variable instead of a task variable. Value must be one of : `env`.
+- `type` (String) The type of the survey variable. SemaphoreUI types are `""` (string, the default), `int`, `secret`, `text` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. `string` and `integer` are also accepted, but SemaphoreUI treats them as untyped strings. Value defaults to ``. Value must satisfy at least one of the validations: value must be one of: ["" "int" "secret" "text" "string" "integer"] + Value must satisfy all of the validations: value must be one of: ["enum"] + Ensure that if an attribute is set, also these are set: "[<.enum_values]".
 
 
 <a id="nestedatt--task_params"></a>
@@ -194,24 +196,24 @@ Optional:
 
 Optional:
 
-- `ansible` (Attributes) Ansible-specific task parameters. Use this when `app` is `ansible`. (see [below for nested schema](#nestedatt--task_params--ansible))
-- `arguments` (String) JSON-encoded array of extra command-line arguments passed to the task runner (e.g. `"[\"-vvv\"]"`).
-- `environment` (String) JSON-encoded object of environment variables exposed to the task.
-- `git_branch` (String) Override the repository branch checked out for this task.
-- `message` (String) Optional commit-style message recorded with each task run.
-- `terraform` (Attributes) Terraform / OpenTofu-specific task parameters. Use this when `app` is `terraform` or `tofu`. (see [below for nested schema](#nestedatt--task_params--terraform))
+- `ansible` (Attributes) Options for templates whose `app` is `ansible`. (see [below for nested schema](#nestedatt--task_params--ansible))
+- `terraform` (Attributes) Options for templates whose `app` is `terraform` or `tofu`. (see [below for nested schema](#nestedatt--task_params--terraform))
 
 <a id="nestedatt--task_params--ansible"></a>
 ### Nested Schema for `task_params.ansible`
 
 Optional:
 
-- `debug` (Boolean) Run Ansible with `-vvvv` debug output. Value defaults to `false`.
-- `diff` (Boolean) Show file diffs for changes Ansible makes (`--diff`). Value defaults to `false`.
-- `dry_run` (Boolean) Run Ansible in check mode (`--check`). Value defaults to `false`.
-- `limit` (List of String) Ansible hosts to limit the run to (`--limit`).
-- `skip_tags` (List of String) Ansible tags to skip (`--skip-tags`).
-- `tags` (List of String) Ansible tags to run (`--tags`).
+- `allow_debug` (Boolean) Allow enabling debug output when starting a task. Value defaults to `false`.
+- `allow_override_inventory` (Boolean) Allow choosing another inventory when starting a task. Value defaults to `false`.
+- `allow_override_limit` (Boolean) Allow overriding `limit` when starting a task. Value defaults to `false`.
+- `allow_override_skip_galaxy_install` (Boolean) Allow overriding `skip_galaxy_install` when starting a task. Value defaults to `false`.
+- `allow_override_skip_tags` (Boolean) Allow overriding `skip_tags` when starting a task. Value defaults to `false`.
+- `allow_override_tags` (Boolean) Allow overriding `tags` when starting a task. Value defaults to `false`.
+- `limit` (List of String) Hosts to limit the run to (`--limit`).
+- `skip_galaxy_install` (Boolean) Skip installing Galaxy roles and collections before the run. Value defaults to `false`.
+- `skip_tags` (List of String) Tags to skip (`--skip-tags`).
+- `tags` (List of String) Tags to run (`--tags`).
 
 
 <a id="nestedatt--task_params--terraform"></a>
@@ -219,10 +221,11 @@ Optional:
 
 Optional:
 
-- `auto_approve` (Boolean) Run with `-auto-approve`. Value defaults to `false`.
-- `destroy` (Boolean) Run a destroy (`terraform destroy` / `tofu destroy`). Value defaults to `false`.
-- `plan` (Boolean) Run plan-only (no apply). Value defaults to `false`.
-- `upgrade` (Boolean) Pass `-upgrade` to `terraform init` / `tofu init`. Value defaults to `false`.
+- `allow_auto_approve` (Boolean) Allow enabling auto approve when starting a task. Value defaults to `false`.
+- `allow_destroy` (Boolean) Allow running destroy tasks. Value defaults to `false`.
+- `auto_approve` (Boolean) Apply without waiting for plan approval. Value defaults to `false`.
+- `backend_filename` (String) File name of the backend override written when `override_backend` is set.
+- `override_backend` (Boolean) Override the backend configuration when SemaphoreUI's internal backend is used. Value defaults to `false`.
 
 
 

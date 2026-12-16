@@ -85,7 +85,7 @@ type Template struct {
 	SurveyVars []*TemplateSurveyVar `json:"survey_vars"`
 
 	// task params
-	TaskParams *TaskPrams `json:"task_params,omitempty"`
+	TaskParams TemplateTaskParams `json:"task_params,omitempty"`
 
 	// type
 	// Enum: ["","build","deploy"]
@@ -386,24 +386,21 @@ func (m *Template) contextValidateSurveyVars(ctx context.Context, formats strfmt
 
 func (m *Template) contextValidateTaskParams(ctx context.Context, formats strfmt.Registry) error {
 
-	if m.TaskParams != nil {
+	if typeutils.IsZero(m.TaskParams) { // not required
+		return nil
+	}
 
-		if typeutils.IsZero(m.TaskParams) { // not required
-			return nil
+	if err := m.TaskParams.ContextValidate(ctx, formats); err != nil {
+		ve := new(errors.Validation)
+		if stderrors.As(err, &ve) {
+			return ve.ValidateName("task_params")
+		}
+		ce := new(errors.CompositeError)
+		if stderrors.As(err, &ce) {
+			return ce.ValidateName("task_params")
 		}
 
-		if err := m.TaskParams.ContextValidate(ctx, formats); err != nil {
-			ve := new(errors.Validation)
-			if stderrors.As(err, &ve) {
-				return ve.ValidateName("task_params")
-			}
-			ce := new(errors.CompositeError)
-			if stderrors.As(err, &ce) {
-				return ce.ValidateName("task_params")
-			}
-
-			return err
-		}
+		return err
 	}
 
 	return nil
