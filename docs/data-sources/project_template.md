@@ -41,19 +41,24 @@ data "semaphoreui_project_template" "build" {
 ### Read-Only
 
 - `allow_override_args_in_task` (Boolean) Allow overriding arguments in the task.
+- `allow_override_branch_in_task` (Boolean) Allow choosing another repository branch when starting a task.
+- `allow_parallel_tasks` (Boolean) Allow tasks of this template to run in parallel.
 - `app` (String) The application name.
 - `arguments` (List of String) Commandline arguments passed to the application.
 - `build` (Attributes) Specifies a build type template used to create artifacts. (see [below for nested schema](#nestedatt--build))
 - `deploy` (Attributes) Specifies a deploy type template used to deploy artifacts. Each `deploy` template is associated with a build template. (see [below for nested schema](#nestedatt--deploy))
 - `description` (String) The description of the template.
 - `environment_id` (Number) The environment (variable group) ID that the template uses.
+- `executor_image` (String) Container image the runner uses for this template's tasks, instead of the image in the runner configuration. Only container-based executors honour it.
 - `git_branch` (String) Override the git branch defined in the project repository.
 - `inventory_id` (Number) The inventory ID that the template uses.
+- `jwt_params` (Attributes) Settings for the OIDC JSON Web Token SemaphoreUI can issue to this template's tasks. (see [below for nested schema](#nestedatt--jwt_params))
 - `playbook` (String) The playbook/script filename. Optional when `app` is `terraform` or `tofu`; required otherwise.
 - `repository_id` (Number) The repository ID that the template uses.
+- `runner_tag` (String) Run this template's tasks only on runners with this tag.
 - `suppress_success_alerts` (Boolean) Suppress success alerts.
 - `survey_vars` (Attributes List) Survey variables. (see [below for nested schema](#nestedatt--survey_vars))
-- `task_params` (Attributes) Default task parameters applied when this template or integration runs a task. (see [below for nested schema](#nestedatt--task_params))
+- `task_params` (Attributes) App-specific template options. Left unset, the options stored in SemaphoreUI are kept; set it to `{}` to clear them. (see [below for nested schema](#nestedatt--task_params))
 - `vaults` (Attributes List) Ansible Vault Passwords. (see [below for nested schema](#nestedatt--vaults))
 - `view_id` (Number) The view ID that the templates belongs to.
 
@@ -74,15 +79,27 @@ Read-Only:
 - `build_template_id` (Number) The ID of the build template.
 
 
+<a id="nestedatt--jwt_params"></a>
+### Nested Schema for `jwt_params`
+
+Read-Only:
+
+- `audience` (List of String) Audience (`aud`) values of the token. SemaphoreUI uses its default audience when unset.
+- `enabled` (Boolean) Issue a token to each task.
+- `ttl` (String) Token lifetime as a Go duration, such as `15m` or `1h`. SemaphoreUI uses its default lifetime when unset.
+
+
 <a id="nestedatt--survey_vars"></a>
 ### Nested Schema for `survey_vars`
 
 Read-Only:
 
+- `default_value` (String) The value pre-filled when a task is started.
 - `description` (String) The description of the survey variable.
 - `enum_values` (Map of String) The enum name/values.
 - `name` (String) The name of the survey variable.
 - `required` (Boolean) Whether the survey variable is required.
+- `target` (String) Set to `env` to pass the value to the task as an environment variable instead of a task variable.
 - `title` (String) The title of the survey variable.
 - `type` (String) The type of the survey variable.
 
@@ -92,24 +109,24 @@ Read-Only:
 
 Read-Only:
 
-- `ansible` (Attributes) Ansible-specific task parameters. Use this when `app` is `ansible`. (see [below for nested schema](#nestedatt--task_params--ansible))
-- `arguments` (String) JSON-encoded array of extra command-line arguments passed to the task runner (e.g. `"[\"-vvv\"]"`).
-- `environment` (String) JSON-encoded object of environment variables exposed to the task.
-- `git_branch` (String) Override the repository branch checked out for this task.
-- `message` (String) Optional commit-style message recorded with each task run.
-- `terraform` (Attributes) Terraform / OpenTofu-specific task parameters. Use this when `app` is `terraform` or `tofu`. (see [below for nested schema](#nestedatt--task_params--terraform))
+- `ansible` (Attributes) Options for templates whose `app` is `ansible`. (see [below for nested schema](#nestedatt--task_params--ansible))
+- `terraform` (Attributes) Options for templates whose `app` is `terraform` or `tofu`. (see [below for nested schema](#nestedatt--task_params--terraform))
 
 <a id="nestedatt--task_params--ansible"></a>
 ### Nested Schema for `task_params.ansible`
 
 Read-Only:
 
-- `debug` (Boolean) Run Ansible with `-vvvv` debug output.
-- `diff` (Boolean) Show file diffs for changes Ansible makes (`--diff`).
-- `dry_run` (Boolean) Run Ansible in check mode (`--check`).
-- `limit` (List of String) Ansible hosts to limit the run to (`--limit`).
-- `skip_tags` (List of String) Ansible tags to skip (`--skip-tags`).
-- `tags` (List of String) Ansible tags to run (`--tags`).
+- `allow_debug` (Boolean) Allow enabling debug output when starting a task.
+- `allow_override_inventory` (Boolean) Allow choosing another inventory when starting a task.
+- `allow_override_limit` (Boolean) Allow overriding `limit` when starting a task.
+- `allow_override_skip_galaxy_install` (Boolean) Allow overriding `skip_galaxy_install` when starting a task.
+- `allow_override_skip_tags` (Boolean) Allow overriding `skip_tags` when starting a task.
+- `allow_override_tags` (Boolean) Allow overriding `tags` when starting a task.
+- `limit` (List of String) Hosts to limit the run to (`--limit`).
+- `skip_galaxy_install` (Boolean) Skip installing Galaxy roles and collections before the run.
+- `skip_tags` (List of String) Tags to skip (`--skip-tags`).
+- `tags` (List of String) Tags to run (`--tags`).
 
 
 <a id="nestedatt--task_params--terraform"></a>
@@ -117,10 +134,11 @@ Read-Only:
 
 Read-Only:
 
-- `auto_approve` (Boolean) Run with `-auto-approve`.
-- `destroy` (Boolean) Run a destroy (`terraform destroy` / `tofu destroy`).
-- `plan` (Boolean) Run plan-only (no apply).
-- `upgrade` (Boolean) Pass `-upgrade` to `terraform init` / `tofu init`.
+- `allow_auto_approve` (Boolean) Allow enabling auto approve when starting a task.
+- `allow_destroy` (Boolean) Allow running destroy tasks.
+- `auto_approve` (Boolean) Apply without waiting for plan approval.
+- `backend_filename` (String) File name of the backend override written when `override_backend` is set.
+- `override_backend` (Boolean) Override the backend configuration when SemaphoreUI's internal backend is used.
 
 
 

@@ -24,6 +24,14 @@ type TemplateRequest struct {
 	// Example: false
 	AllowOverrideArgsInTask bool `json:"allow_override_args_in_task,omitempty"`
 
+	// allow override branch in task
+	// Example: false
+	AllowOverrideBranchInTask bool `json:"allow_override_branch_in_task,omitempty"`
+
+	// allow parallel tasks
+	// Example: false
+	AllowParallelTasks bool `json:"allow_parallel_tasks,omitempty"`
+
 	// app
 	// Example: ansible
 	App string `json:"app,omitempty"`
@@ -49,6 +57,9 @@ type TemplateRequest struct {
 	// environment ids
 	EnvironmentIds []int64 `json:"environment_ids"`
 
+	// executor image
+	ExecutorImage *string `json:"executor_image,omitempty"`
+
 	// git branch
 	// Example: main
 	GitBranch string `json:"git_branch,omitempty"`
@@ -60,6 +71,9 @@ type TemplateRequest struct {
 	// inventory id
 	// Minimum: 1
 	InventoryID int64 `json:"inventory_id,omitempty"`
+
+	// jwt params
+	JwtParams *TemplateJWTParams `json:"jwt_params,omitempty"`
 
 	// limit
 	Limit string `json:"limit,omitempty"`
@@ -80,6 +94,9 @@ type TemplateRequest struct {
 	// Minimum: 1
 	RepositoryID int64 `json:"repository_id,omitempty"`
 
+	// runner tag
+	RunnerTag *string `json:"runner_tag,omitempty"`
+
 	// start version
 	StartVersion string `json:"start_version,omitempty"`
 
@@ -90,7 +107,7 @@ type TemplateRequest struct {
 	SurveyVars []*TemplateSurveyVar `json:"survey_vars"`
 
 	// task params
-	TaskParams *TaskPrams `json:"task_params,omitempty"`
+	TaskParams TemplateTaskParams `json:"task_params,omitempty"`
 
 	// type
 	// Enum: ["","build","deploy"]
@@ -113,6 +130,10 @@ func (m *TemplateRequest) Validate(formats strfmt.Registry) error {
 	}
 
 	if err := m.validateInventoryID(formats); err != nil {
+		res = append(res, err)
+	}
+
+	if err := m.validateJwtParams(formats); err != nil {
 		res = append(res, err)
 	}
 
@@ -169,6 +190,29 @@ func (m *TemplateRequest) validateInventoryID(formats strfmt.Registry) error {
 
 	if err := validate.MinimumInt("inventory_id", "body", m.InventoryID, 1, false); err != nil {
 		return err
+	}
+
+	return nil
+}
+
+func (m *TemplateRequest) validateJwtParams(formats strfmt.Registry) error {
+	if typeutils.IsZero(m.JwtParams) { // not required
+		return nil
+	}
+
+	if m.JwtParams != nil {
+		if err := m.JwtParams.Validate(formats); err != nil {
+			ve := new(errors.Validation)
+			if stderrors.As(err, &ve) {
+				return ve.ValidateName("jwt_params")
+			}
+			ce := new(errors.CompositeError)
+			if stderrors.As(err, &ce) {
+				return ce.ValidateName("jwt_params")
+			}
+
+			return err
+		}
 	}
 
 	return nil
@@ -342,6 +386,10 @@ func (m *TemplateRequest) validateViewID(formats strfmt.Registry) error {
 func (m *TemplateRequest) ContextValidate(ctx context.Context, formats strfmt.Registry) error {
 	var res []error
 
+	if err := m.contextValidateJwtParams(ctx, formats); err != nil {
+		res = append(res, err)
+	}
+
 	if err := m.contextValidateSurveyVars(ctx, formats); err != nil {
 		res = append(res, err)
 	}
@@ -357,6 +405,31 @@ func (m *TemplateRequest) ContextValidate(ctx context.Context, formats strfmt.Re
 	if len(res) > 0 {
 		return errors.CompositeValidationError(res...)
 	}
+	return nil
+}
+
+func (m *TemplateRequest) contextValidateJwtParams(ctx context.Context, formats strfmt.Registry) error {
+
+	if m.JwtParams != nil {
+
+		if typeutils.IsZero(m.JwtParams) { // not required
+			return nil
+		}
+
+		if err := m.JwtParams.ContextValidate(ctx, formats); err != nil {
+			ve := new(errors.Validation)
+			if stderrors.As(err, &ve) {
+				return ve.ValidateName("jwt_params")
+			}
+			ce := new(errors.CompositeError)
+			if stderrors.As(err, &ce) {
+				return ce.ValidateName("jwt_params")
+			}
+
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -391,24 +464,21 @@ func (m *TemplateRequest) contextValidateSurveyVars(ctx context.Context, formats
 
 func (m *TemplateRequest) contextValidateTaskParams(ctx context.Context, formats strfmt.Registry) error {
 
-	if m.TaskParams != nil {
+	if typeutils.IsZero(m.TaskParams) { // not required
+		return nil
+	}
 
-		if typeutils.IsZero(m.TaskParams) { // not required
-			return nil
+	if err := m.TaskParams.ContextValidate(ctx, formats); err != nil {
+		ve := new(errors.Validation)
+		if stderrors.As(err, &ve) {
+			return ve.ValidateName("task_params")
+		}
+		ce := new(errors.CompositeError)
+		if stderrors.As(err, &ce) {
+			return ce.ValidateName("task_params")
 		}
 
-		if err := m.TaskParams.ContextValidate(ctx, formats); err != nil {
-			ve := new(errors.Validation)
-			if stderrors.As(err, &ve) {
-				return ve.ValidateName("task_params")
-			}
-			ce := new(errors.CompositeError)
-			if stderrors.As(err, &ce) {
-				return ce.ValidateName("task_params")
-			}
-
-			return err
-		}
+		return err
 	}
 
 	return nil

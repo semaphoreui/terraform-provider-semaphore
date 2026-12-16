@@ -943,6 +943,18 @@ definitions:
       allow_override_args_in_task:
         type: boolean
         example: false
+      allow_parallel_tasks:
+        type: boolean
+        example: false
+      allow_override_branch_in_task:
+        type: boolean
+        example: false
+      runner_tag:
+        type: string
+        x-nullable: true
+      executor_image:
+        type: string
+        x-nullable: true
       limit:
         type: string
         example: ''
@@ -967,8 +979,10 @@ definitions:
         type: integer
       autorun:
         type: boolean
+      jwt_params:
+        $ref: '#/definitions/TemplateJWTParams'
       task_params:
-        $ref: '#/definitions/TaskPrams'
+        $ref: '#/definitions/TemplateTaskParams'
 
   Template:
     type: object
@@ -1009,6 +1023,18 @@ definitions:
       allow_override_args_in_task:
         type: boolean
         example: false
+      allow_parallel_tasks:
+        type: boolean
+        example: false
+      allow_override_branch_in_task:
+        type: boolean
+        example: false
+      runner_tag:
+        type: string
+        x-nullable: true
+      executor_image:
+        type: string
+        x-nullable: true
       suppress_success_alerts:
         type: boolean
       app:
@@ -1033,8 +1059,28 @@ definitions:
         type: array
         items:
           $ref: "#/definitions/TemplateVault"
+      jwt_params:
+        $ref: '#/definitions/TemplateJWTParams'
       task_params:
-        $ref: '#/definitions/TaskPrams'
+        $ref: '#/definitions/TemplateTaskParams'
+
+  TemplateJWTParams:
+    type: object
+    properties:
+      enabled:
+        type: boolean
+      audience:
+        type: array
+        items:
+          type: string
+      ttl:
+        type: string
+        example: 1h
+
+  TemplateTaskParams:
+    description: Template options, stored flat, such as limit, tags and skip_galaxy_install for Ansible or auto_approve for Terraform.
+    type: object
+    additionalProperties: {}
 
   TemplateSurveyVar:
     type: object
@@ -1047,10 +1093,15 @@ definitions:
         type: string
       type:
         type: string
-        enum: ["", int, enum, secret] # String => "", Integer => "int"
+        enum: ["", int, enum, secret, text] # String => "", Integer => "int"
         example: int
       required:
         type: boolean
+      target:
+        type: string
+        enum: ["", env]
+      default_value:
+        type: string
       values:
         type: array
         items:

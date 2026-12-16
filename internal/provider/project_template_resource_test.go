@@ -179,6 +179,7 @@ func TestAcc_ProjectTemplateResource_basic(t *testing.T) {
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "playbook", "playbook.yml"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "app", "ansible"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "allow_override_args_in_task", "false"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "allow_parallel_tasks", "false"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "suppress_success_alerts", "false"),
 
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "arguments"),
@@ -206,6 +207,7 @@ func TestAcc_ProjectTemplateResource_basic(t *testing.T) {
 			{
 				Config: testAccProjectTemplateConfig(nameSuffix, `
 allow_override_args_in_task = true
+allow_parallel_tasks = true
 git_branch = "staging"
 arguments = [
   "--help",
@@ -219,6 +221,7 @@ view_id = semaphoreui_project_view.test.id
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "playbook", "playbook.yml"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "app", "ansible"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "allow_override_args_in_task", "true"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "allow_parallel_tasks", "true"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "suppress_success_alerts", "false"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "git_branch", "staging"),
 
@@ -683,27 +686,26 @@ func TestAcc_ProjectTemplateResource_taskParams(t *testing.T) {
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
-			// Create with Ansible task_params — tags, skip_tags, diff.
+			// Create with Ansible task_params — tags, skip_tags, skip_galaxy_install.
 			{
 				Config: testAccProjectTemplateConfig(nameSuffix, `
   task_params = {
-    arguments = "[\"-v\"]"
     ansible = {
-      tags      = ["deploy", "db"]
-      skip_tags = ["slow"]
-      diff      = true
+      tags                = ["deploy", "db"]
+      skip_tags           = ["slow"]
+      skip_galaxy_install = true
     }
   }
 `),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					testAccProjectTemplateExists("semaphoreui_project_template.test", ""),
-					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.arguments", "[\"-v\"]"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.tags.#", "2"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.tags.0", "deploy"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.tags.1", "db"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.skip_tags.#", "1"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.skip_tags.0", "slow"),
-					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.diff", "true"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.skip_galaxy_install", "true"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.allow_debug", "false"),
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "task_params.terraform"),
 				),
 			},
@@ -727,14 +729,24 @@ func TestAcc_ProjectTemplateResource_taskParams(t *testing.T) {
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.tags.#", "1"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.tags.0", "only-this"),
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "task_params.ansible.skip_tags"),
-					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.diff", "false"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.skip_galaxy_install", "false"),
+				),
+			},
+			// Omitting task_params keeps the stored options.
+			{
+				Config: testAccProjectTemplateConfig(nameSuffix, ""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.ansible.tags.0", "only-this"),
 				),
 			},
 			// Clear task_params entirely.
 			{
-				Config: testAccProjectTemplateConfig(nameSuffix, ""),
+				Config: testAccProjectTemplateConfig(nameSuffix, `
+  task_params = {}
+`),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "task_params"),
+					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "task_params.ansible"),
+					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "task_params.terraform"),
 				),
 			},
 			// Delete
@@ -760,8 +772,8 @@ func TestAcc_ProjectTemplateResource_taskParamsTerraform(t *testing.T) {
   app = "terraform"
   task_params = {
     terraform = {
-      auto_approve = true
-      upgrade      = true
+      auto_approve  = true
+      allow_destroy = true
     }
   }
 `),
@@ -769,7 +781,8 @@ func TestAcc_ProjectTemplateResource_taskParamsTerraform(t *testing.T) {
 					testAccProjectTemplateExists("semaphoreui_project_template.test", ""),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "app", "terraform"),
 					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.terraform.auto_approve", "true"),
-					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.terraform.upgrade", "true"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.terraform.allow_destroy", "true"),
+					resource.TestCheckResourceAttr("semaphoreui_project_template.test", "task_params.terraform.allow_auto_approve", "false"),
 					resource.TestCheckNoResourceAttr("semaphoreui_project_template.test", "task_params.ansible"),
 				),
 			},

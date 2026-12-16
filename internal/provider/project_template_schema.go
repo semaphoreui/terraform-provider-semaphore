@@ -32,6 +32,10 @@ type (
 		Description             types.String `tfsdk:"description"`
 		App                     types.String `tfsdk:"app"`
 		AllowOverrideArgsInTask types.Bool   `tfsdk:"allow_override_args_in_task"`
+		AllowParallelTasks      types.Bool   `tfsdk:"allow_parallel_tasks"`
+		AllowOverrideBranch     types.Bool   `tfsdk:"allow_override_branch_in_task"`
+		RunnerTag               types.String `tfsdk:"runner_tag"`
+		ExecutorImage           types.String `tfsdk:"executor_image"`
 		Arguments               types.List   `tfsdk:"arguments"`
 		GitBranch               types.String `tfsdk:"git_branch"`
 		Playbook                types.String `tfsdk:"playbook"`
@@ -42,7 +46,8 @@ type (
 		Build  *ProjectTemplateTypeBuildModel  `tfsdk:"build"`
 		Deploy *ProjectTemplateTypeDeployModel `tfsdk:"deploy"`
 
-		TaskParams *TaskParamsModel `tfsdk:"task_params"`
+		JWTParams  types.Object `tfsdk:"jwt_params"`
+		TaskParams types.Object `tfsdk:"task_params"`
 	}
 
 	ProjectTemplateTypeBuildModel struct {
@@ -55,12 +60,14 @@ type (
 	}
 
 	ProjectTemplateSurveyVarModel struct {
-		Name        types.String      `tfsdk:"name"`
-		Title       types.String      `tfsdk:"title"`
-		Description types.String      `tfsdk:"description"`
-		Required    types.Bool        `tfsdk:"required"`
-		Type        types.String      `tfsdk:"type"`
-		EnumValues  map[string]string `tfsdk:"enum_values"`
+		Name         types.String      `tfsdk:"name"`
+		Title        types.String      `tfsdk:"title"`
+		Description  types.String      `tfsdk:"description"`
+		Required     types.Bool        `tfsdk:"required"`
+		Type         types.String      `tfsdk:"type"`
+		Target       types.String      `tfsdk:"target"`
+		DefaultValue types.String      `tfsdk:"default_value"`
+		EnumValues   map[string]string `tfsdk:"enum_values"`
 	}
 
 	ProjectTemplateVaultModel struct {
@@ -82,11 +89,13 @@ type (
 var (
 	ProjectTemplateSurveyVarType = types.ObjectType{
 		AttrTypes: map[string]attr.Type{
-			"name":        types.StringType,
-			"title":       types.StringType,
-			"description": types.StringType,
-			"required":    types.BoolType,
-			"type":        types.StringType,
+			"name":          types.StringType,
+			"title":         types.StringType,
+			"description":   types.StringType,
+			"required":      types.BoolType,
+			"type":          types.StringType,
+			"target":        types.StringType,
+			"default_value": types.StringType,
 			"enum_values": types.MapType{
 				ElemType: types.StringType,
 			},
@@ -271,6 +280,60 @@ func ProjectTemplateSchema() superschema.Schema {
 					Computed: true,
 				},
 			},
+			"allow_parallel_tasks": superschema.BoolAttribute{
+				Common: &schemaR.BoolAttribute{
+					MarkdownDescription: "Allow tasks of this template to run in parallel.",
+				},
+				Resource: &schemaR.BoolAttribute{
+					Optional: true,
+					Computed: true,
+					Default:  booldefault.StaticBool(false),
+				},
+				DataSource: &schemaD.BoolAttribute{
+					Computed: true,
+				},
+			},
+			"allow_override_branch_in_task": superschema.BoolAttribute{
+				Common: &schemaR.BoolAttribute{
+					MarkdownDescription: "Allow choosing another repository branch when starting a task.",
+				},
+				Resource: &schemaR.BoolAttribute{
+					Optional: true,
+					Computed: true,
+					Default:  booldefault.StaticBool(false),
+				},
+				DataSource: &schemaD.BoolAttribute{
+					Computed: true,
+				},
+			},
+			"runner_tag": superschema.StringAttribute{
+				Common: &schemaR.StringAttribute{
+					MarkdownDescription: "Run this template's tasks only on runners with this tag.",
+				},
+				Resource: &schemaR.StringAttribute{
+					Optional: true,
+					Validators: []validator.String{
+						stringvalidator.LengthAtLeast(1),
+					},
+				},
+				DataSource: &schemaD.StringAttribute{
+					Computed: true,
+				},
+			},
+			"executor_image": superschema.StringAttribute{
+				Common: &schemaR.StringAttribute{
+					MarkdownDescription: "Container image the runner uses for this template's tasks, instead of the image in the runner configuration. Only container-based executors honour it.",
+				},
+				Resource: &schemaR.StringAttribute{
+					Optional: true,
+					Validators: []validator.String{
+						stringvalidator.LengthAtLeast(1),
+					},
+				},
+				DataSource: &schemaD.StringAttribute{
+					Computed: true,
+				},
+			},
 			"suppress_success_alerts": superschema.BoolAttribute{
 				Common: &schemaR.BoolAttribute{
 					MarkdownDescription: "Suppress success alerts.",
@@ -438,11 +501,13 @@ func ProjectTemplateSchema() superschema.Schema {
 							MarkdownDescription: "The type of the survey variable.",
 						},
 						Resource: &schemaR.StringAttribute{
-							MarkdownDescription: "Valid types are `string`, `integer`, `secret` and `enum`. When `enum` is used, the `enum_values` attribute must be defined.",
-							Required:            true,
+							MarkdownDescription: "SemaphoreUI types are `\"\"` (string, the default), `int`, `secret`, `text` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. `string` and `integer` are also accepted, but SemaphoreUI treats them as untyped strings.",
+							Optional:            true,
+							Computed:            true,
+							Default:             stringdefault.StaticString(""),
 							Validators: []validator.String{
 								stringvalidator.Any(
-									stringvalidator.OneOf("string", "integer", "secret"),
+									stringvalidator.OneOf("", "int", "secret", "text", "string", "integer"),
 									stringvalidator.All(
 										stringvalidator.OneOf("enum"),
 										stringvalidator.AlsoRequires(path.Expressions{
@@ -450,6 +515,34 @@ func ProjectTemplateSchema() superschema.Schema {
 										}...),
 									),
 								),
+							},
+						},
+						DataSource: &schemaD.StringAttribute{
+							Computed: true,
+						},
+					},
+					"target": superschema.StringAttribute{
+						Common: &schemaR.StringAttribute{
+							MarkdownDescription: "Set to `env` to pass the value to the task as an environment variable instead of a task variable.",
+						},
+						Resource: &schemaR.StringAttribute{
+							Optional: true,
+							Validators: []validator.String{
+								stringvalidator.OneOf("env"),
+							},
+						},
+						DataSource: &schemaD.StringAttribute{
+							Computed: true,
+						},
+					},
+					"default_value": superschema.StringAttribute{
+						Common: &schemaR.StringAttribute{
+							MarkdownDescription: "The value pre-filled when a task is started.",
+						},
+						Resource: &schemaR.StringAttribute{
+							Optional: true,
+							Validators: []validator.String{
+								stringvalidator.LengthAtLeast(1),
 							},
 						},
 						DataSource: &schemaD.StringAttribute{
@@ -564,7 +657,8 @@ func ProjectTemplateSchema() superschema.Schema {
 					},
 				},
 			},
-			"task_params": TaskParamsAttribute(),
+			"jwt_params":  ProjectTemplateJWTParamsAttribute(),
+			"task_params": ProjectTemplateTaskParamsAttribute(),
 		},
 	}
 }

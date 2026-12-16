@@ -111,16 +111,20 @@ func convertProjectTemplateModelToTemplateRequest(ctx context.Context, template 
 	// create but is read back as 0; only environment_ids round-trips on GET.
 	envID := template.EnvironmentID.ValueInt64()
 	model := models.TemplateRequest{
-		ProjectID:               template.ProjectID.ValueInt64(),
-		EnvironmentID:           envID,
-		EnvironmentIds:          []int64{envID},
-		InventoryID:             template.InventoryID.ValueInt64(),
-		RepositoryID:            template.RepositoryID.ValueInt64(),
-		App:                     template.App.ValueString(),
-		Name:                    template.Name.ValueString(),
-		Playbook:                template.Playbook.ValueString(),
-		AllowOverrideArgsInTask: template.AllowOverrideArgsInTask.ValueBool(),
-		SuppressSuccessAlerts:   template.SuppressSuccessAlerts.ValueBool(),
+		ProjectID:                 template.ProjectID.ValueInt64(),
+		EnvironmentID:             envID,
+		EnvironmentIds:            []int64{envID},
+		InventoryID:               template.InventoryID.ValueInt64(),
+		RepositoryID:              template.RepositoryID.ValueInt64(),
+		App:                       template.App.ValueString(),
+		Name:                      template.Name.ValueString(),
+		Playbook:                  template.Playbook.ValueString(),
+		AllowOverrideArgsInTask:   template.AllowOverrideArgsInTask.ValueBool(),
+		AllowParallelTasks:        template.AllowParallelTasks.ValueBool(),
+		AllowOverrideBranchInTask: template.AllowOverrideBranch.ValueBool(),
+		RunnerTag:                 template.RunnerTag.ValueStringPointer(),
+		ExecutorImage:             template.ExecutorImage.ValueStringPointer(),
+		SuppressSuccessAlerts:     template.SuppressSuccessAlerts.ValueBool(),
 	}
 	if !template.ID.IsNull() && !template.ID.IsUnknown() {
 		model.ID = template.ID.ValueInt64()
@@ -172,6 +176,8 @@ func convertProjectTemplateModelToTemplateRequest(ctx context.Context, template 
 			if !surveyVar.Description.IsNull() && !surveyVar.Description.IsUnknown() {
 				surveyVarModel.Description = surveyVar.Description.ValueString()
 			}
+			surveyVarModel.Target = surveyVar.Target.ValueString()
+			surveyVarModel.DefaultValue = surveyVar.DefaultValue.ValueString()
 			if surveyVar.Type.ValueString() == "enum" {
 				for name, value := range surveyVar.EnumValues {
 					surveyVarModel.Values = append(surveyVarModel.Values, &models.TemplateSurveyVarValue{
@@ -207,7 +213,8 @@ func convertProjectTemplateModelToTemplateRequest(ctx context.Context, template 
 		}
 	}
 
-	model.TaskParams = convertTaskParamsModelToTaskPrams(ctx, template.TaskParams)
+	model.JwtParams = convertProjectTemplateJWTParamsToRequest(ctx, template.JWTParams)
+	model.TaskParams = convertProjectTemplateTaskParamsToRequest(ctx, template.TaskParams)
 
 	return &model
 }
@@ -237,6 +244,10 @@ func convertTemplateResponseToProjectTemplateModel(ctx context.Context, request 
 		Name:                    types.StringValue(request.Name),
 		Playbook:                types.StringValue(request.Playbook),
 		AllowOverrideArgsInTask: types.BoolValue(request.AllowOverrideArgsInTask),
+		AllowParallelTasks:      types.BoolValue(request.AllowParallelTasks),
+		AllowOverrideBranch:     types.BoolValue(request.AllowOverrideBranchInTask),
+		RunnerTag:               stringPointerOrNull(request.RunnerTag),
+		ExecutorImage:           stringPointerOrNull(request.ExecutorImage),
 		SuppressSuccessAlerts:   types.BoolValue(request.SuppressSuccessAlerts),
 	}
 
@@ -297,10 +308,12 @@ func convertTemplateResponseToProjectTemplateModel(ctx context.Context, request 
 		var surveyVars []ProjectTemplateSurveyVarModel
 		for _, surveyVar := range request.SurveyVars {
 			surveyVarModel := ProjectTemplateSurveyVarModel{
-				Name:     types.StringValue(surveyVar.Name),
-				Title:    types.StringValue(surveyVar.Title),
-				Required: types.BoolValue(surveyVar.Required),
-				Type:     types.StringValue(surveyVar.Type),
+				Name:         types.StringValue(surveyVar.Name),
+				Title:        types.StringValue(surveyVar.Title),
+				Required:     types.BoolValue(surveyVar.Required),
+				Type:         types.StringValue(surveyVar.Type),
+				Target:       stringOrNull(surveyVar.Target),
+				DefaultValue: stringOrNull(surveyVar.DefaultValue),
 			}
 			if surveyVar.Description != "" {
 				surveyVarModel.Description = types.StringValue(surveyVar.Description)
@@ -345,7 +358,8 @@ func convertTemplateResponseToProjectTemplateModel(ctx context.Context, request 
 		model.Vaults = vaultsModel
 	}
 
-	model.TaskParams = convertTaskPramsToTaskParamsModel(ctx, request.TaskParams)
+	model.JWTParams = convertProjectTemplateJWTParamsFromResponse(ctx, request.JwtParams, prev.JWTParams)
+	model.TaskParams = convertProjectTemplateTaskParamsFromResponse(request.TaskParams, prev.TaskParams)
 
 	return model
 }
