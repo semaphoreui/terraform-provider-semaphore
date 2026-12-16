@@ -117,7 +117,7 @@ func ProjectEnvironmentSchema() superschema.Schema {
 							MarkdownDescription: "The variable ID.",
 							Computed:            true,
 							PlanModifiers: []planmodifier.Int64{
-								int64planmodifier.UseStateForUnknown(),
+								secretIDFromStateByName{},
 							},
 						},
 					},

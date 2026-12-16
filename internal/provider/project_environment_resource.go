@@ -231,6 +231,53 @@ func (a ByEnvironmentID) Len() int           { return len(a) }
 func (a ByEnvironmentID) Swap(i, j int)      { a[i], a[j] = a[j], a[i] }
 func (a ByEnvironmentID) Less(i, j int) bool { return a[i].ID < a[j].ID }
 
+// orderSecretsLikePrevious returns secrets in the order of the previous list, matched by
+// id and then by name and type; the API returns them by id, which is not the config order.
+func orderSecretsLikePrevious(ctx context.Context, secrets []ProjectEnvironmentSecretModel, previous types.List) []ProjectEnvironmentSecretModel {
+	var prior []ProjectEnvironmentSecretModel
+	if previous.IsNull() || previous.IsUnknown() || previous.ElementsAs(ctx, &prior, false).HasError() {
+		return secrets
+	}
+	slot := make([]int, len(prior))
+	used := make([]bool, len(secrets))
+	for i, p := range prior {
+		slot[i] = -1
+		if p.ID.IsNull() || p.ID.IsUnknown() {
+			continue
+		}
+		for j, s := range secrets {
+			if !used[j] && s.ID.Equal(p.ID) {
+				slot[i], used[j] = j, true
+				break
+			}
+		}
+	}
+	for i, p := range prior {
+		if slot[i] >= 0 {
+			continue
+		}
+		for j, s := range secrets {
+			if !used[j] && sameSecretKey(s, p) {
+				slot[i], used[j] = j, true
+				break
+			}
+		}
+	}
+
+	ordered := make([]ProjectEnvironmentSecretModel, 0, len(secrets))
+	for _, j := range slot {
+		if j >= 0 {
+			ordered = append(ordered, secrets[j])
+		}
+	}
+	for j, s := range secrets {
+		if !used[j] {
+			ordered = append(ordered, s)
+		}
+	}
+	return ordered
+}
+
 func convertEnvironmentResponseToProjectEnvironmentModel(ctx context.Context, environment *models.Environment, prev *ProjectEnvironmentModel) ProjectEnvironmentModel {
 	return convertEnvironmentResponseToProjectEnvironmentModelWithWriteOnly(ctx, environment, prev, true)
 }
@@ -282,6 +329,7 @@ func convertEnvironmentResponseToProjectEnvironmentModelWithWriteOnly(ctx contex
 		}
 		secrets = append(secrets, modelSecret)
 	}
+	secrets = orderSecretsLikePrevious(ctx, secrets, prev.Secrets)
 	if len(secrets) == 0 && !prev.Secrets.IsNull() && !prev.Secrets.IsUnknown() {
 		prev.Secrets.ElementsAs(ctx, &secrets, false)
 	}

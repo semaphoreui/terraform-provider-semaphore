@@ -105,6 +105,8 @@ SemaphoreUI v2.16+ introduced `environment_ids` (array) and stopped returning th
 
 The Semaphore API does not honor type changes on secret update operations — only `name` and `secret` (value) are persisted. `convertProjectEnvironmentModelToEnvironmentRequest` sets the `Secret` field when marking an update; without it, the API treats the update as a no-op for the value (issue #68 / PR #74). Type changes are not supported in-place; the resource's acceptance tests reflect this.
 
+Secret ids are planned from the prior-state secret with the same name and type (`secretIDFromStateByName`), not from the same list index, so adding or reordering secrets never sends an update to another secret's id. A renamed secret, or one whose type changes, is planned as a create plus a delete. The API returns secrets sorted by id; `orderSecretsLikePrevious` puts them back in the planned (or prior-state) order so state matches the config list.
+
 ## Regenerating code
 
 - **API client** (after `api-docs.yml` changes): `task client`. Requires `swagger` binary from `go-swagger` (`go install github.com/go-swagger/go-swagger/cmd/swagger@latest`).

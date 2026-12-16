@@ -294,6 +294,7 @@ func TestAcc_ProjectEnvironmentResource_basicEnvironment(t *testing.T) {
 
 func TestAcc_ProjectEnvironmentResource_basicSecrets(t *testing.T) {
 	nameSuffix := acctest.RandString(8)
+	var nameID, bazID string
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -366,6 +367,42 @@ func TestAcc_ProjectEnvironmentResource_basicSecrets(t *testing.T) {
 					resource.TestCheckResourceAttrSet("semaphoreui_project_environment.test", "project_id"),
 				),
 			},
+			// Append a secret to an existing environment: it plans an unknown id
+			// and the existing secrets keep theirs.
+			{
+				Config: testAccProjectEnvironmentConfig(nameSuffix, nil, nil, &[]testAccProjectEnvironmentSecret{
+					{Name: "NAME", Value: "BAR", Type: "var"},
+					{Name: "BAZ", Value: "VALUE", Type: "env"},
+					{Name: "LAST", Value: "APPENDED", Type: "var"},
+				}),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					testAccStoreAttr("semaphoreui_project_environment.test", "secrets.0.id", &nameID),
+					testAccStoreAttr("semaphoreui_project_environment.test", "secrets.1.id", &bazID),
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.#", "3"),
+					resource.TestCheckResourceAttrSet("semaphoreui_project_environment.test", "secrets.2.id"),
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.2.name", "LAST"),
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.2.value", "APPENDED"),
+				),
+			},
+			// Insert a secret mid-list: ids follow the secrets, not their positions,
+			// so BAZ is not updated through the id of the new secret.
+			{
+				Config: testAccProjectEnvironmentConfig(nameSuffix, nil, nil, &[]testAccProjectEnvironmentSecret{
+					{Name: "NAME", Value: "BAR", Type: "var"},
+					{Name: "MIDDLE", Value: "INSERTED", Type: "env"},
+					{Name: "BAZ", Value: "VALUE", Type: "env"},
+					{Name: "LAST", Value: "APPENDED", Type: "var"},
+				}),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.#", "4"),
+					testAccCheckAttrEquals("semaphoreui_project_environment.test", "secrets.0.id", &nameID),
+					testAccCheckAttrEquals("semaphoreui_project_environment.test", "secrets.2.id", &bazID),
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.1.name", "MIDDLE"),
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.1.value", "INSERTED"),
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.2.name", "BAZ"),
+					resource.TestCheckResourceAttr("semaphoreui_project_environment.test", "secrets.2.value", "VALUE"),
+				),
+			},
 			// Update and Read testing — delete one of the secrets.
 			// Note: the Semaphore API does not honor type changes on update
 			// operations, so this step keeps types stable; type change is not
@@ -399,6 +436,26 @@ func TestAcc_ProjectEnvironmentResource_basicSecrets(t *testing.T) {
 				),
 			},
 		},
+	})
+}
+
+func testAccStoreAttr(resourceName, attr string, dst *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceName]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceName)
+		}
+		*dst = rs.Primary.Attributes[attr]
+		return nil
+	}
+}
+
+func testAccCheckAttrEquals(resourceName, attr string, want *string) resource.TestCheckFunc {
+	return resource.TestCheckResourceAttrWith(resourceName, attr, func(got string) error {
+		if got != *want {
+			return fmt.Errorf("%s = %q, want %q from the previous step", attr, got, *want)
+		}
+		return nil
 	})
 }
 
