@@ -82,7 +82,8 @@ resource "semaphoreui_project_environment" "environment_write_only" {
 
 - `environment` (Map of String) Environment variables.
 - `secrets` (Attributes List) Secret variables of either `"var"` or `"env"` type. The `value` is encrypted and will be empty if imported. (see [below for nested schema](#nestedatt--secrets))
-- `variables` (Map of String) Extra variables. Passed to Ansible as extra variables (`--extra-vars`) and Terraform/OpenTofu as variables (`-var`).
+- `variables` (Map of String) Extra variables. Passed to Ansible as extra variables (`--extra-vars`) and Terraform/OpenTofu as variables (`-var`). Ensure that if an attribute is set, these are not set: "[variables_json]".
+- `variables_json` (String) Extra variables as a JSON object, for values that are not strings, such as lists, numbers or nested objects. Use it instead of `variables`. When the stored variables are not all strings, they are read into this attribute and `variables` is null. Must be a JSON object.
 
 ### Read-Only
 
