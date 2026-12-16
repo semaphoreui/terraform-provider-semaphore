@@ -77,10 +77,10 @@ resource "semaphoreui_project_template" "test" {
     name  = "question"
     title = "Pick one."
     type  = "enum"
-    enum_values = {
-      "First Value"  = "1"
-      "Second Value" = "2"
-    }
+    enum_values = [
+      { name = "First Value", value = "1" },
+      { name = "Second Value", value = "2" },
+    ]
   }]
 
   vaults = [{

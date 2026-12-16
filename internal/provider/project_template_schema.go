@@ -2,7 +2,7 @@ package provider
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -55,14 +55,19 @@ type (
 	}
 
 	ProjectTemplateSurveyVarModel struct {
-		Name         types.String      `tfsdk:"name"`
-		Title        types.String      `tfsdk:"title"`
-		Description  types.String      `tfsdk:"description"`
-		Required     types.Bool        `tfsdk:"required"`
-		Type         types.String      `tfsdk:"type"`
-		Target       types.String      `tfsdk:"target"`
-		DefaultValue types.String      `tfsdk:"default_value"`
-		EnumValues   map[string]string `tfsdk:"enum_values"`
+		Name         types.String                        `tfsdk:"name"`
+		Title        types.String                        `tfsdk:"title"`
+		Description  types.String                        `tfsdk:"description"`
+		Required     types.Bool                          `tfsdk:"required"`
+		Type         types.String                        `tfsdk:"type"`
+		Target       types.String                        `tfsdk:"target"`
+		DefaultValue types.String                        `tfsdk:"default_value"`
+		EnumValues   []ProjectTemplateSurveyVarEnumModel `tfsdk:"enum_values"`
+	}
+
+	ProjectTemplateSurveyVarEnumModel struct {
+		Name  types.String `tfsdk:"name"`
+		Value types.String `tfsdk:"value"`
 	}
 
 	ProjectTemplateVaultModel struct {
@@ -91,8 +96,13 @@ var (
 			"type":          types.StringType,
 			"target":        types.StringType,
 			"default_value": types.StringType,
-			"enum_values": types.MapType{
-				ElemType: types.StringType,
+			"enum_values": types.ListType{
+				ElemType: types.ObjectType{
+					AttrTypes: map[string]attr.Type{
+						"name":  types.StringType,
+						"value": types.StringType,
+					},
+				},
 			},
 		},
 	}
@@ -490,22 +500,45 @@ func ProjectTemplateSchema() superschema.Schema {
 							Computed: true,
 						},
 					},
-					"enum_values": superschema.MapAttribute{
-						Common: &schemaR.MapAttribute{
-							MarkdownDescription: "The enum name/values.",
-							ElementType:         types.StringType,
+					"enum_values": superschema.ListNestedAttribute{
+						Common: &schemaR.ListNestedAttribute{
+							MarkdownDescription: "The enum options, in the order SemaphoreUI lists them.",
 						},
-						Resource: &schemaR.MapAttribute{
+						Resource: &schemaR.ListNestedAttribute{
 							Optional: true,
-							Validators: []validator.Map{
-								mapvalidator.SizeAtLeast(1),
-								mapvalidator.AlsoRequires(path.Expressions{
+							Validators: []validator.List{
+								listvalidator.SizeAtLeast(1),
+								listvalidator.AlsoRequires(path.Expressions{
 									path.MatchRelative().AtParent().AtName("type"),
 								}...),
 							},
 						},
-						DataSource: &schemaD.MapAttribute{
+						DataSource: &schemaD.ListNestedAttribute{
 							Computed: true,
+						},
+						Attributes: map[string]superschema.Attribute{
+							"name": superschema.StringAttribute{
+								Common: &schemaR.StringAttribute{
+									MarkdownDescription: "The label shown for the option.",
+								},
+								Resource: &schemaR.StringAttribute{
+									Required: true,
+								},
+								DataSource: &schemaD.StringAttribute{
+									Computed: true,
+								},
+							},
+							"value": superschema.StringAttribute{
+								Common: &schemaR.StringAttribute{
+									MarkdownDescription: "The value passed to the task.",
+								},
+								Resource: &schemaR.StringAttribute{
+									Required: true,
+								},
+								DataSource: &schemaD.StringAttribute{
+									Computed: true,
+								},
+							},
 						},
 					},
 				},

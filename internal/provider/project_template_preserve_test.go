@@ -114,6 +114,10 @@ func TestProjectTemplateResource_surveyVarsRoundTrip(t *testing.T) {
 		map[string]any{"name": "count", "title": "Count", "type": "int", "required": true, "default_value": "3"},
 		map[string]any{"name": "TOKEN", "title": "Token", "type": "secret", "target": "env"},
 		map[string]any{"name": "notes", "title": "Notes", "type": "text", "description": "Free text"},
+		map[string]any{"name": "env", "title": "Env", "type": "enum", "values": []any{
+			map[string]any{"name": "Production", "value": "prod"},
+			map[string]any{"name": "Development", "value": "dev"},
+		}},
 	}
 	testUITemplateRoundTrip(t, map[string]any{"survey_vars": surveyVars}, `
   survey_vars = [
@@ -121,6 +125,10 @@ func TestProjectTemplateResource_surveyVarsRoundTrip(t *testing.T) {
     { name = "count", title = "Count", type = "int", required = true, default_value = "3" },
     { name = "TOKEN", title = "Token", type = "secret", target = "env" },
     { name = "notes", title = "Notes", type = "text", description = "Free text" },
+    { name = "env", title = "Env", type = "enum", enum_values = [
+      { name = "Production", value = "prod" },
+      { name = "Development", value = "dev" },
+    ] },
   ]
 `, "survey_vars", surveyVars)
 }

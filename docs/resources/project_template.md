@@ -75,10 +75,10 @@ resource "semaphoreui_project_template" "task" {
     name  = "question"
     title = "Pick one."
     type  = "enum"
-    enum_values = {
-      "First Value"  = "1"
-      "Second Value" = "2"
-    }
+    enum_values = [
+      { name = "First Value", value = "1" },
+      { name = "Second Value", value = "2" },
+    ]
   }]
 
   vaults = [{
@@ -185,10 +185,19 @@ Optional:
 
 - `default_value` (String) The value pre-filled when a task is started. String length must be at least 1.
 - `description` (String) The description of the survey variable.
-- `enum_values` (Map of String) The enum name/values. Map must contain at least 1 elements. Ensure that if an attribute is set, also these are set: "[<.type]".
+- `enum_values` (Attributes List) The enum options, in the order SemaphoreUI lists them. List must contain at least 1 elements. Ensure that if an attribute is set, also these are set: "[<.type]". (see [below for nested schema](#nestedatt--survey_vars--enum_values))
 - `required` (Boolean) Whether the survey variable is required. Value defaults to `false`.
 - `target` (String) Set to `env` to pass the value to the task as an environment variable instead of a task variable. Value must be one of : `env`.
 - `type` (String) The type of the survey variable. SemaphoreUI types are `""` (string, the default), `int`, `secret`, `text` and `enum`. When `enum` is used, the `enum_values` attribute must be defined. `string` and `integer` are also accepted, but SemaphoreUI treats them as untyped strings. Value defaults to ``. Value must satisfy at least one of the validations: value must be one of: ["" "int" "secret" "text" "string" "integer"] + Value must satisfy all of the validations: value must be one of: ["enum"] + Ensure that if an attribute is set, also these are set: "[<.enum_values]".
+
+<a id="nestedatt--survey_vars--enum_values"></a>
+### Nested Schema for `survey_vars.enum_values`
+
+Required:
+
+- `name` (String) The label shown for the option.
+- `value` (String) The value passed to the task.
+
 
 
 <a id="nestedatt--task_params"></a>
