@@ -119,7 +119,7 @@ resource "semaphoreui_project_inventory" "tofu" {
 
 Required:
 
-- `path` (String) The path to the inventory file, relative to the Template or custom Repository. Example: `folder/hosts.yml`. Must be a relative path (path/to/inventory).
+- `path` (String) The path to the inventory file, relative to the Template or custom Repository. Absolute paths are also accepted if they resolve under the Semaphore working directory. Example: `folder/hosts.yml`.
 
 Optional:
 

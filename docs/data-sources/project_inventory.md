@@ -53,7 +53,7 @@ data "semaphoreui_project_inventory" "example" {
 Read-Only:
 
 - `become_key_id` (Number) The Project Key ID to use for privilege escalation (sudo) on hosts in the inventory. Only accepts `password` type Keys.
-- `path` (String) The path to the inventory file, relative to the Template or custom Repository. Example: `folder/hosts.yml`.
+- `path` (String) The path to the inventory file, relative to the Template or custom Repository. Absolute paths are also accepted if they resolve under the Semaphore working directory. Example: `folder/hosts.yml`.
 - `repository_id` (Number) The ID of the Repository that contains the inventory file.
 
 
