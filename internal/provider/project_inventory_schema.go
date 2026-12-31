@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	superschema "github.com/orange-cloudavenue/terraform-plugin-framework-superschema"
-	"regexp"
 )
 
 type (
@@ -214,17 +213,10 @@ func ProjectInventorySchema() superschema.Schema {
 				Attributes: map[string]superschema.Attribute{
 					"path": superschema.StringAttribute{
 						Common: &schemaR.StringAttribute{
-							MarkdownDescription: "The path to the inventory file, relative to the Template or custom Repository. Example: `folder/hosts.yml`.",
+							MarkdownDescription: "The path to the inventory file, relative to the Template or custom Repository. Absolute paths are also accepted if they resolve under the Semaphore working directory. Example: `folder/hosts.yml`.",
 						},
 						Resource: &schemaR.StringAttribute{
 							Required: true,
-							Validators: []validator.String{
-								// Only relative paths are allowed
-								stringvalidator.RegexMatches(
-									regexp.MustCompile(`^[^/].*$`),
-									"must be a relative path (path/to/inventory)",
-								),
-							},
 						},
 						DataSource: &schemaD.StringAttribute{
 							Computed: true,
